@@ -1,0 +1,451 @@
+/* WSC 游戏库 · 网页版纯逻辑（容量预估 / 排序 / 交接文件），浏览器与 Node 共用 */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.WSCLogic = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  var HANDOFF_FORMAT = "wsc-library-selection";
+  var MAX_GAMES = 63;
+  var CART_LABELS = {
+    8: "8MB Flash + 256KB SRAM",
+    32: "32MB Flash + 512KB SRAM",
+    64: "64MB Flash + 512KB SRAM",
+    128: "128MB Flash + 512KB SRAM"
+  };
+  var CART_OPTIONS = [8, 32, 64, 128];
+
+  function num(v, d) {
+    var n = Number(v);
+    return isFinite(n) ? n : (d || 0);
+  }
+
+  /* ---------------- UTF-8 helpers (31-byte menu name rule) ---------------- */
+  var encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+  var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8") : null;
+
+  function utf8Bytes(text) {
+    var s = String(text == null ? "" : text);
+    if (encoder) return encoder.encode(s);
+    // fallback for very old runtimes
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+      else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+    }
+    return out;
+  }
+
+  function utf8Len(text) {
+    return utf8Bytes(text).length;
+  }
+
+  function utf8Slice(text, maxBytes) {
+    var bytes = utf8Bytes(text);
+    if (bytes.length <= maxBytes) return String(text == null ? "" : text);
+    var end = Math.max(0, maxBytes);
+    // move back to a UTF-8 character boundary
+    while (end > 0 && (bytes[end] & 0xc0) === 0x80) end--;
+    var slice = bytes.slice(0, end);
+    if (decoder) return decoder.decode(slice);
+    return String(text).slice(0, end);
+  }
+
+  function truncateUtf8(text, limit) {
+    limit = limit || 31;
+    return utf8Slice(text, limit);
+  }
+
+  /* ---------------- save / IPS helpers ---------------- */
+  function variantEffectiveSave(v) {
+    v = v || {};
+    if (v.is_eeprom && v.patch && (v.ips_status === "ok" || v.ips_status === "unverified")) {
+      var m = String(v.ips_after || v.save || "").match(/SRAM\s*(\d+)\s*KB/);
+      if (m) return ["SRAM", parseInt(m[1], 10)];
+    }
+    if (v.save_kind === "SRAM" && v.save_kb) return ["SRAM", num(v.save_kb)];
+    return [v.save_kind || "NONE", 0];
+  }
+
+  function saveText(master, v) {
+    var eff = (v && v.save) || "";
+    if (String(v.orig_save || "").indexOf("EEPROM") === 0 && eff.indexOf("EEPROM") !== 0) {
+      return eff + "（IPS 转换）";
+    }
+    if (v.is_eeprom && eff.indexOf("EEPROM") === 0) return eff + "（无可用补丁）";
+    return eff;
+  }
+
+  function listSaveText(master, v) {
+    return saveText(master, v).replace("（IPS 转换）", "（IPS）").replace("（无可用补丁）", " ⚠");
+  }
+
+  function classifyIps(master, v) {
+    var st = (v && v.ips_status) || "none";
+    var pf = v && v.patch;
+    if (st === "ok" && pf) return ["已应用", pf + "（数据库匹配，已验证）", false];
+    if (st === "unverified" && pf) return ["已应用*", pf + "（版本不同，校验和提示，建议实机确认）", true];
+    if (st === "not_needed") {
+      if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["无需", "ROM 已是 SRAM，无需补丁", false];
+      return ["无需", master.ips_file ? ("补丁库有 " + master.ips_file + "，当前 ROM 已是 SRAM，未应用") : "无需补丁", false];
+    }
+    if (st === "incompatible") return ["不适用", (master.ips_file || pf) + " 与本 ROM 版本不匹配（未应用）", true];
+    if (v.is_eeprom) return ["缺补丁", "EEPROM 存档且没有匹配的 IPS，合卡内无法存档", true];
+    if (String(v.orig_save || "") === "无存档") return ["无需", "游戏无存档", false];
+    return ["无需", "原生 SRAM，无需补丁", false];
+  }
+
+  /* ---------------- ROM slots / capacity estimate (mirrors cart_capacity.py) ---------------- */
+  function nextPow2RomSize(size) {
+    var s = 512 * 1024;
+    while (s < size) s *= 2;
+    return s;
+  }
+
+  function romSlots(v) {
+    var size = num(v && v.size, 0) || num(v && v.size_kb, 0) * 1024;
+    if (!size) size = 1;
+    return Math.max(1, nextPow2RomSize(size) / (512 * 1024));
+  }
+
+  function allocateAligned(used, span, startMin) {
+    var total = used.length;
+    var idx = Math.ceil((startMin || 0) / span) * span;
+    while (idx + span <= total) {
+      var free = true;
+      for (var i = idx; i < idx + span; i++) {
+        if (used[i]) { free = false; break; }
+      }
+      if (free) {
+        for (var j = idx; j < idx + span; j++) used[j] = true;
+        return idx;
+      }
+      idx += span;
+    }
+    return -1;
+  }
+
+  function estimate(items, cart) {
+    cart = parseInt(cart, 10);
+    items = items || [];
+    var slots = cart * 2;
+    var used = new Array(slots).fill(false);
+    used[slots - 1] = true;
+    if (cart === 64 || cart === 128) used[slots - 2] = true;
+    if (cart === 64) used[slots - 3] = true;
+
+    var over16 = false;
+    for (var k = 0; k < items.length; k++) {
+      if (num(items[k].rom_slots) > 32) over16 = true;
+    }
+    over16 = over16 && cart !== 128;
+
+    var romOk = cart === 128;
+    if (!romOk) {
+      romOk = true;
+      for (var r = 0; r < items.length; r++) {
+        if (num(items[r].rom_slots) > 32) { romOk = false; break; }
+      }
+    }
+    var byRom = items.slice().sort(function (a, b) { return num(b.rom_slots) - num(a.rom_slots); });
+    for (var i = 0; i < byRom.length; i++) {
+      if (allocateAligned(used, num(byRom[i].rom_slots), 0) < 0) romOk = false;
+    }
+
+    var unit = cart === 8 ? 64 : 32;
+    var slotCount = cart === 8 ? 4 : 16;
+    var sused = new Array(slotCount).fill(false);
+    var saveOk = true;
+    var sramGames = items.filter(function (g) { return g.save_kind === "SRAM" && num(g.save_kb) > 0; });
+    var bySave = sramGames.slice().sort(function (a, b) { return num(b.save_kb) - num(a.save_kb); });
+    for (var s = 0; s < bySave.length; s++) {
+      var span = Math.floor(Math.max(num(bySave[s].save_kb), unit) / unit);
+      if (allocateAligned(sused, span, 0) < 0) saveOk = false;
+    }
+
+    var totalSlots = 0;
+    for (var t = 0; t < items.length; t++) totalSlots += num(items[t].rom_slots);
+    var romKb = (1 + totalSlots) * 512;
+    var saveKb = 0;
+    for (var u = 0; u < sramGames.length; u++) saveKb += Math.max(num(sramGames[u].save_kb), unit);
+
+    var romUsedKb, romTotalKb;
+    if (cart === 64 || cart === 128) {
+      romUsedKb = romKb - 512;
+      romTotalKb = cart === 64 ? 64000 : 127 * 1024;
+    } else {
+      romUsedKb = romKb;
+      romTotalKb = cart * 1024;
+    }
+    var saveTotalKb = slotCount * unit;
+
+    var romText;
+    if (over16) {
+      romOk = false;
+      romText = "超过 16MB 请选 128MB 卡";
+    } else {
+      var suffix = (cart === 64 || cart === 128) ? "（游戏）" : "（含菜单 512KB）";
+      romText = fmtNum(romUsedKb / 1024) + "MB / " + fmtNum(romTotalKb / 1024) + "MB" + suffix;
+      if (!romOk) romText += "  ⚠ 空间不足";
+    }
+    var saveTextVal = saveKb + "KB / " + saveTotalKb + "KB" + (saveOk ? "" : "  ⚠ 存档空间不足");
+
+    var errors = [];
+    if (over16) errors.push("单个 ROM 超过 16MB，请选择 128MB 卡型");
+    else if (!romOk) errors.push("ROM 空间不足：已用 " + fmtNum(romUsedKb / 1024) + "MB，可用 " + fmtNum(romTotalKb / 1024) + "MB");
+    if (!saveOk) errors.push("存档空间不足：已用 " + saveKb + "KB，可用 " + saveTotalKb + "KB");
+
+    return {
+      cart: cart,
+      rom_used_kb: romUsedKb,
+      rom_total_kb: romTotalKb,
+      rom_ok: romOk,
+      save_used_kb: saveKb,
+      save_total_kb: saveTotalKb,
+      save_ok: saveOk,
+      ok: romOk && saveOk,
+      rom_pct: Math.min(100, romUsedKb * 100 / romTotalKb),
+      save_pct: Math.min(100, saveKb * 100 / saveTotalKb),
+      rom_text: romText,
+      save_text: saveTextVal,
+      errors: errors
+    };
+  }
+
+  function fmtNum(x) {
+    // mimic Python "{:g}" for our values (up to 2 decimals)
+    var n = Number(x);
+    if (!isFinite(n)) return String(x);
+    return String(parseFloat(n.toFixed(2)));
+  }
+
+  function formatRomSize(kb) {
+    kb = num(kb);
+    return kb >= 1024 ? fmtNum(kb / 1024) + "MB" : kb + "KB";
+  }
+
+  /* ---------------- variants / selection ---------------- */
+  function defaultVariant(master) {
+    var vs = (master && master.variants) || [];
+    for (var i = 0; i < vs.length; i++) {
+      if (vs[i].src_kind === "official" && vs[i].label.indexOf("Rev") < 0 && vs[i].label.indexOf("Alt") < 0) return vs[i];
+    }
+    for (var j = 0; j < vs.length; j++) if (vs[j].src_kind === "official") return vs[j];
+    return vs[0] || null;
+  }
+
+  function makeSelectionItem(master, variant, menuName, existingNames) {
+    var size = num(variant.size, 0) || num(variant.size_kb, 0) * 1024;
+    if (!size) size = 1024;
+    var slots = Math.max(1, nextPow2RomSize(size) / (512 * 1024));
+    var eff = variantEffectiveSave(variant);
+    var base = String(menuName || master.cn_name || "").trim() || master.cn_name || "";
+    var name = truncateUtf8(base, 31);
+    var used = {};
+    (existingNames || []).forEach(function (n) { used[n] = true; });
+    if (used[name]) {
+      var stem = name.replace(/ #[0-9]+$/, "");
+      for (var n = 2; n <= MAX_GAMES + 1; n++) {
+        var suffix = " #" + n;
+        var prefix = utf8Slice(stem, 31 - utf8Len(suffix));
+        var cand = prefix.replace(/\s+$/, "") + suffix;
+        if (!used[cand]) { name = cand; break; }
+      }
+    }
+    return {
+      master_id: master.id,
+      system: master.system,
+      cn_name: master.cn_name,
+      en_title: master.en_title,
+      variant_label: variant.label,
+      sha1: variant.sha1,
+      file: variant.file || "",
+      rel: variant.rel || "",
+      path: "",
+      name: name,
+      patch: variant.patch || null,
+      rom_slots: slots,
+      size_kb: Math.floor(num(variant.size_kb, 0) || size / 1024),
+      save_kind: eff[0],
+      save_kb: eff[1]
+    };
+  }
+
+  function localIso(d) {
+    function p(n) { return n < 10 ? "0" + n : "" + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" +
+      p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+
+  function buildHandoff(selection, cart, now) {
+    cart = parseInt(cart, 10);
+    var est = estimate(selection, cart);
+    var items = selection.map(function (it, i) {
+      return {
+        order: i + 1,
+        master_id: it.master_id,
+        system: it.system,
+        cn_name: it.cn_name,
+        en_title: it.en_title,
+        variant_label: it.variant_label,
+        sha1: it.sha1,
+        file: it.file,
+        rel: it.rel || "",
+        path: "",
+        menu_name: it.name,
+        patch: it.patch || null,
+        rom_slots: it.rom_slots,
+        size_kb: it.size_kb,
+        save_kind: it.save_kind,
+        save_kb: it.save_kb
+      };
+    });
+    return {
+      format: HANDOFF_FORMAT,
+      version: 1,
+      created: localIso(now || new Date()),
+      cart_mb: cart,
+      cart_label: CART_LABELS[cart],
+      sram_kb: est.save_total_kb,
+      count: selection.length,
+      estimate: {
+        rom_used_kb: est.rom_used_kb,
+        rom_total_kb: est.rom_total_kb,
+        save_used_kb: est.save_used_kb,
+        save_total_kb: est.save_total_kb
+      },
+      items: items
+    };
+  }
+
+  /* ---------------- filtering / sorting ---------------- */
+  var FILTERS = ["全部游戏", "仅 WS 黑白", "仅 WSC 彩色", "汉化版", "英化版", "自制游戏", "程序/工具"];
+
+  function matchesFilter(m, filter) {
+    var hasCn = (m.variants || []).some(function (v) { return v.src_kind === "cn_patch"; });
+    var hasEn = (m.variants || []).some(function (v) { return v.src_kind === "en_patch"; });
+    switch (filter) {
+      case "仅 WS 黑白": return m.category === "game" && m.system === "WS";
+      case "仅 WSC 彩色": return m.category === "game" && m.system === "WSC";
+      case "汉化版": return m.category === "game" && hasCn;
+      case "英化版": return m.category === "game" && hasEn;
+      case "自制游戏": return m.category === "homebrew";
+      case "程序/工具": return m.category === "program";
+      case "全部游戏":
+      default:
+        return m.category === "game";
+    }
+  }
+
+  function filterMasters(masters, filter, query) {
+    var q = String(query || "").trim().toLowerCase();
+    return masters.filter(function (m) {
+      if (!matchesFilter(m, filter)) return false;
+      if (!q) return true;
+      var hay = [m.cn_name, m.en_title, m.base].concat(m.aliases || []).join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
+  function cnNameLetter(name, py) {
+    var ch = String(name || " ").charAt(0) || " ";
+    if (ch >= "\u4e00" && ch <= "\u9fff") {
+      return (py && py.initial && py.initial[ch]) || ch;
+    }
+    return ch.toUpperCase();
+  }
+
+  function cnSortKey(name, py) {
+    return [cnNameLetter(name, py), (py && py.pinyin && py.pinyin[name]) || name];
+  }
+
+  function enSortKey(name) {
+    var t = String(name || "");
+    return [t.slice(0, 1).toUpperCase(), t.toLowerCase()];
+  }
+
+  function saveSortKb(master, variant) {
+    var eff = variantEffectiveSave(variant);
+    if (eff[0] === "SRAM") return eff[1] || 0;
+    if (eff[0] === "EEPROM") return num(variant.save_kb, 0);
+    return 0;
+  }
+
+  function compareKeys(a, b) {
+    for (var i = 0; i < Math.max(a.length, b.length); i++) {
+      var x = a[i], y = b[i];
+      if (x === y) continue;
+      if (typeof x === "number" && typeof y === "number") return x - y;
+      return String(x) < String(y) ? -1 : 1;
+    }
+    return 0;
+  }
+
+  function sortMasters(masters, filter, query, sortCol, sortDir, py) {
+    var list = filterMasters(masters, filter || "全部游戏", query || "");
+    var decorated = list.map(function (m, i) { return { m: m, i: i }; });
+    var asc = (sortDir || 1) >= 0;
+    if (sortCol === "rom" || sortCol === "save" || sortCol === "en" || sortCol === "cn") {
+      decorated.forEach(function (d) {
+        var v = defaultVariant(d.m);
+        if (sortCol === "rom") d.key = [num(v.size_kb, 0)];
+        else if (sortCol === "save") d.key = [saveSortKb(d.m, v)];
+        else if (sortCol === "en") d.key = enSortKey(d.m.en_title);
+        else d.key = cnSortKey(d.m.cn_name, py);
+      });
+      decorated.sort(function (a, b) {
+        var c = compareKeys(a.key, b.key);
+        if (c !== 0) return asc ? c : -c;
+        return a.i - b.i;
+      });
+    } else {
+      var catOrder = { game: 0, homebrew: 1, program: 2 };
+      decorated.sort(function (a, b) {
+        var ca = typeof catOrder[a.m.category] === "number" ? catOrder[a.m.category] : 9;
+        var cb = typeof catOrder[b.m.category] === "number" ? catOrder[b.m.category] : 9;
+        if (ca !== cb) return ca - cb;
+        var sa = a.m.system === "WS" ? 0 : 1;
+        var sb = b.m.system === "WS" ? 0 : 1;
+        if (sa !== sb) return sa - sb;
+        return a.i - b.i;
+      });
+    }
+    return decorated.map(function (d) { return d.m; });
+  }
+
+  return {
+    HANDOFF_FORMAT: HANDOFF_FORMAT,
+    MAX_GAMES: MAX_GAMES,
+    CART_LABELS: CART_LABELS,
+    CART_OPTIONS: CART_OPTIONS,
+    FILTERS: FILTERS,
+    utf8Len: utf8Len,
+    utf8Slice: utf8Slice,
+    truncateUtf8: truncateUtf8,
+    variantEffectiveSave: variantEffectiveSave,
+    saveText: saveText,
+    listSaveText: listSaveText,
+    classifyIps: classifyIps,
+    nextPow2RomSize: nextPow2RomSize,
+    romSlots: romSlots,
+    allocateAligned: allocateAligned,
+    estimate: estimate,
+    formatRomSize: formatRomSize,
+    defaultVariant: defaultVariant,
+    makeSelectionItem: makeSelectionItem,
+    localIso: localIso,
+    buildHandoff: buildHandoff,
+    matchesFilter: matchesFilter,
+    filterMasters: filterMasters,
+    cnNameLetter: cnNameLetter,
+    cnSortKey: cnSortKey,
+    enSortKey: enSortKey,
+    saveSortKb: saveSortKb,
+    sortMasters: sortMasters
+  };
+});

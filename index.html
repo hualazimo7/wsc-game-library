@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WSC 游戏库 · 在线选单与容量预估</title>
+  <meta name="description" content="WonderSwan / WonderSwan Color 游戏库在线选单：查看 214 款游戏的封面、中文名、英文名、容量与存档格式，支持四种卡带规格容量预估，并生成合卡交接文件。">
+  <meta name="theme-color" content="#1b2742">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2742'/%3E%3Crect x='13' y='21' width='38' height='22' rx='5' fill='%234f7dff'/%3E%3Ccircle cx='22' cy='47' r='3' fill='%23fff'/%3E%3Ccircle cx='42' cy='47' r='3' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>WSC 游戏库 <span class="tag">在线选单</span></h1>
+        <p>WonderSwan / WonderSwan Color · 共 <b id="statTitles">214</b> 款游戏 / <b id="statVariants">341</b> 个版本 · 点击表头可排序</p>
+      </div>
+      <div class="steps" aria-label="使用步骤">
+        <span class="step-chip"><i>1</i>选游戏加入选单</span>
+        <span class="step-arrow">→</span>
+        <span class="step-chip"><i>2</i>选择卡带规格看容量预估</span>
+        <span class="step-arrow">→</span>
+        <span class="step-chip"><i>3</i>生成交接文件发给作者</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div id="loadingText">正在加载游戏库数据…</div>
+  </div>
+
+  <main id="app" hidden>
+    <section class="panel list-panel" aria-label="游戏列表">
+      <div class="toolbar">
+        <div class="search-box">
+          <input id="searchInput" type="search" placeholder="搜索中文名 / 英文名 / 别名…" autocomplete="off" aria-label="搜索游戏">
+          <button class="search-clear" id="searchClear" type="button" title="清空搜索" aria-label="清空搜索" hidden>×</button>
+        </div>
+        <select id="filterSelect" class="filter-select" aria-label="分类筛选"></select>
+        <div class="toolbar-right">
+          <span class="counter" id="listCounter"></span>
+          <button class="btn small" id="addCheckedBtn" type="button" disabled>加入勾选（0）</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="tableWrap">
+        <table class="game-table">
+          <thead>
+            <tr>
+              <th class="col-check"><input type="checkbox" id="checkAll" title="勾选当前列表全部" aria-label="勾选当前列表全部"></th>
+              <th>封面</th>
+              <th><button class="sort-btn" type="button" data-sort="cn">中文名<span class="arrow"></span></button></th>
+              <th><button class="sort-btn" type="button" data-sort="en">英文原名<span class="arrow"></span></button></th>
+              <th>平台</th>
+              <th><button class="sort-btn" type="button" data-sort="rom">容量<span class="arrow"></span></button></th>
+              <th><button class="sort-btn" type="button" data-sort="save">存档格式<span class="arrow"></span></button></th>
+              <th>IPS</th>
+            </tr>
+          </thead>
+          <tbody id="gameTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="panel detail-panel" id="detailPanel" aria-label="游戏详情">
+      <div id="detailEmpty" class="detail-empty">
+        <div class="big-icon">🎮</div>
+        <div>从左侧列表选择一款游戏<br>查看封面、版本与存档信息</div>
+      </div>
+      <div id="detailBody" hidden>
+        <div class="cover-frame" id="detailCoverFrame"><img id="detailCover" alt=""></div>
+        <h2 class="detail-cn" id="detailCn"></h2>
+        <div class="detail-en" id="detailEn"></div>
+        <div class="badge-row"><span class="chip" id="detailBadge"></span></div>
+        <dl class="facts">
+          <div class="fact"><dt>版本类型</dt><dd id="fKind">—</dd></div>
+          <div class="fact"><dt>存档格式</dt><dd id="fSave">—</dd></div>
+          <div class="fact"><dt>IPS 补丁</dt><dd id="fIps">—</dd></div>
+          <div class="fact"><dt>ROM 文件</dt><dd id="fRom">—</dd></div>
+        </dl>
+        <div class="variant-row">
+          <label for="variantSelect">ROM 版本</label>
+          <select id="variantSelect"></select>
+        </div>
+        <button class="btn primary block" id="addCurrentBtn" type="button">添加到选单</button>
+        <div class="detail-hint">加入选单后在下方查看容量预估；容量不超限即可生成交接文件。</div>
+      </div>
+    </aside>
+
+    <section class="panel cart-panel" aria-label="选单与容量预估">
+      <div class="cart-head">
+        <h2>选单与容量预估</h2>
+        <span class="sub" id="cartSub">选单 0 款 · 上限 63 款</span>
+      </div>
+      <div class="cart-grid">
+        <div class="cart-block">
+          <div class="cart-block-title">卡带规格（Flash + SRAM）</div>
+          <div class="spec-list" id="specList"></div>
+        </div>
+        <div class="cart-block">
+          <div class="cart-block-title">容量预估</div>
+          <div class="est-row" id="romRow">
+            <span class="est-label">ROM</span>
+            <div class="bar"><div class="bar-fill" id="romFill"></div></div>
+            <div class="est-text" id="romText"></div>
+          </div>
+          <div class="est-row" id="saveRow">
+            <span class="est-label">存档</span>
+            <div class="bar"><div class="bar-fill" id="saveFill"></div></div>
+            <div class="est-text" id="saveText"></div>
+          </div>
+          <div class="est-errors" id="estErrors" hidden role="alert"></div>
+        </div>
+        <div class="cart-block sel-block">
+          <div class="cart-block-title">选单 <span class="muted" id="selCountInline">（0 款）</span></div>
+          <div class="sel-table-wrap">
+            <table class="sel-table">
+              <thead>
+                <tr>
+                  <th style="width:24px"></th>
+                  <th>#</th>
+                  <th>选单名称</th>
+                  <th>版本</th>
+                  <th>容量</th>
+                  <th>存档</th>
+                </tr>
+              </thead>
+              <tbody id="selTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sel-actions">
+          <button class="btn primary" id="exportBtn" type="button" disabled>生成交接文件</button>
+          <button class="btn small" id="removeSelBtn" type="button" disabled>移出选中</button>
+          <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled>清空选单</button>
+          <div class="export-hint">生成 <b>.wscsel</b> 交接文件并下载，发给作者即可制作合卡。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
+    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，发送给作者即可制作合卡；选单最多 63 款。
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <span class="modal-icon" id="modalIcon">i</span>
+        <h3 id="modalTitle"></h3>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel" type="button">取消</button>
+        <button class="btn primary" id="modalOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

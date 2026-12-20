@@ -45,6 +45,8 @@
       step1: "选游戏加入选单",
       step2: "选择卡带规格看容量预估",
       step3: "发送交接文件或选单码给作者",
+      contactBtn: "联系作者",
+      contactBtnTitle: "有问题或要发送交接文件？点此给作者发邮件（hualazimo7@gmail.com）",
       langAria: "界面语言",
       langZhTitle: "中文界面",
       langEnTitle: "English UI",
@@ -201,6 +203,8 @@
       step1: "Pick games into the selection",
       step2: "Choose a cart spec & check capacity",
       step3: "Send the handoff file or selection code",
+      contactBtn: "Contact author",
+      contactBtnTitle: "Questions or sending a handoff file? Email the author (hualazimo7@gmail.com)",
       langAria: "Interface language",
       langZhTitle: "中文界面",
       langEnTitle: "English UI",
@@ -665,6 +669,11 @@
     var heroSub = $("heroSub");
     if (heroSub) {
       heroSub.innerHTML = T("heroSub", { titles: state.masters.length || 214, variants: state.totalVariants || 341 });
+    }
+    var contactBtn = $("contactBtn");
+    if (contactBtn) {
+      var subj = lang === "en" ? "WSC Game Library inquiry" : "WSC 游戏库咨询";
+      contactBtn.href = "mailto:" + AUTHOR_EMAIL + "?subject=" + encodeURIComponent(subj);
     }
     Array.prototype.forEach.call(document.querySelectorAll("#langSwitch button"), function (b) {
       var on = b.getAttribute("data-lang") === lang;

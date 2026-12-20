@@ -153,14 +153,19 @@
       /* 自有 ROM + 自定义菜单名 */
       uploadRomBtn: "上传自有 ROM",
       uploadTitle: "上传自有 ROM",
-      uploadHint: "从本机选一个 .ws / .wsc 文件加入选单。存档格式已自动识别，可手动修改；实机菜单名可自行填写（中英文均可）。",
+      uploadHint: "接受 SRAM 存档或无存档的 .ws / .wsc 文件（EEPROM 不支持）。存档类型自动识别，实机菜单名可自行填写（中英文均可）。",
       uploadEmail: "含自有 ROM 的交接文件请发送至：<b>hualazimo7@gmail.com</b>",
       uploadFileLabel: "ROM 文件",
       uploadNameLabel: "实机菜单显示名",
       uploadNamePh: "输入游戏名（中英文均可，最多 31 字节）",
       uploadSaveLabel: "存档格式",
-      uploadDetected: "自动识别：{kind} {kb}KB（存档头字节 0x{byte}）",
-      uploadUnknown: "无法识别存档类型（头字节 0x{byte}），请手动选择",
+      uploadDetected: "自动识别：{kind}（存档头字节 0x{byte}）",
+      uploadKindSram: "SRAM {kb}KB",
+      uploadKindNone: "无存档",
+      uploadUnknown: "无法识别存档类型（头字节 0x{byte}）",
+      uploadNotSram: "不支持：{kind}（头字节 0x{byte}），仅接受 SRAM 或无存档",
+      uploadNotSramTitle: "不支持的存档格式",
+      uploadNotSramBody: "该文件存档类型为 {kind}（头字节 0x{byte}）。自有 ROM 仅接受 SRAM 存档或无存档的游戏：EEPROM 无法在合卡内存档。",
       uploadAdd: "加入选单",
       uploadBadFile: "请选择 .ws 或 .wsc 文件",
       uploadNoFile: "请先选择 ROM 文件",
@@ -184,7 +189,7 @@
       exportCustomHint: "选单含自有 ROM：ROM 数据已内嵌到交接文件，请把文件发送至 <b>hualazimo7@gmail.com</b>。",
       customNoCodeTitle: "无法生成选单码",
       customNoCodeBody: "选单含自有 ROM，无法生成选单码。请改用「生成交接文件」，把文件发给作者。",
-      footerCustom: "自有 ROM 可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。"
+      footerCustom: "自有 ROM（SRAM 存档或无存档）可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。"
     },
     en: {
       docTitle: "WSC Game Library · Online Picker & Capacity Planner",
@@ -304,14 +309,19 @@
       /* own ROMs + custom menu names */
       uploadRomBtn: "Upload my ROM",
       uploadTitle: "Upload your own ROM",
-      uploadHint: "Pick a .ws / .wsc file from your computer to add it to the selection. The save format is auto-detected (you can change it), and you can set the menu name shown on the console (Chinese or English).",
+      uploadHint: "Only .ws / .wsc files with SRAM saves are accepted (EEPROM / no-save ROMs are not supported). The SRAM size is auto-detected, and you can set the menu name shown on the console (Chinese or English).",
       uploadEmail: "Send handoff files containing your own ROMs to: <b>hualazimo7@gmail.com</b>",
       uploadFileLabel: "ROM file",
       uploadNameLabel: "Menu name (shown on console)",
       uploadNamePh: "Enter a game name (Chinese or English, max 31 bytes)",
       uploadSaveLabel: "Save format",
-      uploadDetected: "Auto-detected: {kind} {kb}KB (save header byte 0x{byte})",
-      uploadUnknown: "Could not detect save type (header byte 0x{byte}); please choose manually",
+      uploadDetected: "Auto-detected: {kind} (save header byte 0x{byte})",
+      uploadKindSram: "SRAM {kb}KB",
+      uploadKindNone: "No save",
+      uploadUnknown: "Could not detect save type (header byte 0x{byte})",
+      uploadNotSram: "Unsupported: {kind} (byte 0x{byte}); SRAM saves only",
+      uploadNotSramTitle: "Unsupported save format",
+      uploadNotSramBody: "This ROM's save type is {kind} (header byte 0x{byte}), not SRAM. Only SRAM-save ROMs are accepted for your own ROMs: EEPROM cannot save on a multicart, and no-save ROMs are pointless.",
       uploadAdd: "Add to selection",
       uploadBadFile: "Please choose a .ws or .wsc file",
       uploadNoFile: "Please select a ROM file first",
@@ -335,7 +345,7 @@
       exportCustomHint: "Selection contains your own ROMs: ROM data is embedded in the handoff file. Send it to <b>hualazimo7@gmail.com</b>.",
       customNoCodeTitle: "Cannot generate selection code",
       customNoCodeBody: "The selection contains your own ROMs, which cannot be encoded as a selection code. Please use “Generate handoff file” instead and send the file to the author.",
-      footerCustom: "Upload your own ROMs with “Upload my ROM”; the handoff file embeds the ROM data — send it to <b>hualazimo7@gmail.com</b>."
+      footerCustom: "Upload your own ROMs (SRAM saves or no-save) with “Upload my ROM”; the handoff file embeds the ROM data — send it to <b>hualazimo7@gmail.com</b>."
     }
   };
 
@@ -461,13 +471,13 @@
   }
 
   function saveOptionsHtml(selected) {
+    // 自有 ROM 接受 SRAM 存档与无存档；EEPROM 无法在合卡内存档，不支持。
     var opts = [
       ["NONE", T("saveOptNone")],
       ["SRAM:32", T("saveOptSram32")],
       ["SRAM:128", T("saveOptSram128")],
       ["SRAM:256", T("saveOptSram256")],
-      ["SRAM:512", T("saveOptSram512")],
-      ["EEPROM", T("saveOptEeprom")]
+      ["SRAM:512", T("saveOptSram512")]
     ];
     return opts.map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === selected ? " selected" : "") + ">" + esc(o[1]) + "</option>";
@@ -509,7 +519,7 @@
     var fileEl = $("upFile"), nameEl = $("upName"), saveEl = $("upSave"), detEl = $("upDetect"), cntEl = $("upNameBytes");
     if (!fileEl) return;
     var pending = null; // {u8, save, fileName}
-    saveEl.innerHTML = saveOptionsHtml("NONE");
+    saveEl.innerHTML = saveOptionsHtml("SRAM:32");
     function updateNameCount() {
       if (!cntEl) return;
       var n = L.utf8Len(nameEl.value);
@@ -530,14 +540,26 @@
       reader.onload = function () {
         var u8 = new Uint8Array(reader.result);
         var det = L.detectSaveFromBytes(u8);
-        var save = det.known ? { kind: det.kind, kb: det.kb, byte: det.byte } : { kind: "NONE", kb: 0, byte: det.byte };
+        var hex = det.byte.toString(16).toUpperCase().padStart(2, "0");
+        // 接受 SRAM 与无存档；EEPROM / 未知一律拒绝。
+        var allowed = det.known && (det.kind === "SRAM" || det.kind === "NONE");
+        if (!allowed) {
+          pending = null;
+          fileEl.value = "";
+          // 不另弹 modal（会覆盖上传表单 DOM），在上传弹窗内就地提示，方便换文件重试。
+          if (detEl) detEl.textContent = T("uploadNotSram", { kind: det.kind, byte: hex });
+          if (detEl) detEl.className = "up-detect reject";
+          toast(T("uploadNotSramTitle"));
+          return;
+        }
+        if (detEl) detEl.className = "up-detect";
+        var save = { kind: det.kind, kb: det.kb, byte: det.byte };
         pending = { u8: u8, save: save, fileName: f.name };
         if (!nameEl.value) nameEl.value = f.name.replace(/\.(ws|wsc)$/i, "");
         updateNameCount();
         saveEl.value = saveSelectValue(save);
-        if (detEl) detEl.textContent = det.known
-          ? T("uploadDetected", { kind: det.kind, kb: det.kb, byte: det.byte.toString(16).toUpperCase().padStart(2, "0") })
-          : T("uploadUnknown", { byte: det.byte.toString(16).toUpperCase().padStart(2, "0") });
+        var kindLabel = det.kind === "SRAM" ? T("uploadKindSram", { kb: det.kb }) : T("uploadKindNone");
+        if (detEl) detEl.textContent = T("uploadDetected", { kind: kindLabel, kb: det.kb, byte: hex });
       };
       reader.onerror = function () { toast(T("uploadReadFail", { err: "FileReader" })); };
       reader.readAsArrayBuffer(f);
@@ -550,6 +572,11 @@
         return;
       }
       var save = parseSaveSelect(saveEl.value);
+      // 双保险：仅 SRAM / 无存档允许加入选单
+      if (save.kind !== "SRAM" && save.kind !== "NONE") {
+        showModal({ tone: "error", title: T("uploadNotSramTitle"), html: "<p>" + T("uploadNotSramBody", { kind: save.kind, byte: "?" }) + "</p>", okText: T("gotIt") });
+        return;
+      }
       var rawName = nameEl.value.trim() || pending.fileName.replace(/\.(ws|wsc)$/i, "");
       var name = L.truncateUtf8(rawName, 31).replace(/\s+$/, "");
       var isWsc = /wsc$/i.test(pending.fileName) || (u8.length >= 9 && (u8[u8.length - 9] & 1));

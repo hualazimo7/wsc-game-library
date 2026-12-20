@@ -63,6 +63,39 @@
     return utf8Slice(text, limit);
   }
 
+  /* ---------------- 按实机像素宽度截断菜单名 ----------------
+     宽度表来自 name_width.py（与打包字体同源）：ASCII 精确 px，CJK 默认 12px。
+     菜单固件 draw_item 逐字形累加宽度，nx+width>220 停；名字起点 x≈20 → 可用 200px。
+     同时保留 31 字节硬上限（菜单表字段 32 字节含 NUL）。 */
+  var WIDTH_TABLE = null;         // {ascii:{ch:px}, cjkDefault:12, maxPx:200, maxBytes:31}
+  function setWidthTable(tbl) { WIDTH_TABLE = tbl || null; }
+
+  function charWidthPx(ch) {
+    var cp = ch.codePointAt(0);
+    var tbl = WIDTH_TABLE;
+    if (tbl && tbl.ascii && cp >= 0x20 && cp <= 0x7e && tbl.ascii[ch] != null) return tbl.ascii[ch];
+    if (cp >= 0x4e00 && cp <= 0x9fff) return tbl ? tbl.cjkDefault : 12;
+    if (cp === 0x20) return 4;
+    return 6;
+  }
+
+  function truncateToPixels(text, maxPx, maxBytes) {
+    var tbl = WIDTH_TABLE || {};
+    maxPx = maxPx || tbl.maxPx || 200;
+    maxBytes = maxBytes || tbl.maxBytes || 31;
+    // 先按字节截断（码点边界）
+    var s = truncateUtf8(text, maxBytes);
+    var out = "", used = 0;
+    var chars = Array.from(s);
+    for (var i = 0; i < chars.length; i++) {
+      var w = charWidthPx(chars[i]);
+      if (used + w > maxPx) break;
+      out += chars[i];
+      used += w;
+    }
+    return out.replace(/\s+$/, "");
+  }
+
   /* ---------------- save / IPS helpers ---------------- */
   function variantEffectiveSave(v) {
     v = v || {};
@@ -396,7 +429,8 @@
 
   function uniqueMenuName(baseTitle, existingNames) {
     var base = String(baseTitle || "").trim();
-    var name = truncateUtf8(base, 31).replace(/\s+$/, "");
+    // 按实机像素宽度截断（同时含 31 字节上限），保证末尾字形不被切。
+    var name = truncateToPixels(base).replace(/\s+$/, "");
     var used = {};
     (existingNames || []).forEach(function (n) { used[n] = true; });
     if (used[name]) {
@@ -404,7 +438,7 @@
       for (var n = 2; n <= MAX_GAMES + 1; n++) {
         var suffix = " #" + n;
         var prefix = utf8Slice(stem, 31 - utf8Len(suffix));
-        var cand = prefix.replace(/\s+$/, "") + suffix;
+        var cand = truncateToPixels(prefix.replace(/\s+$/, "") + suffix);
         if (!used[cand]) { name = cand; break; }
       }
     }
@@ -650,6 +684,9 @@
     utf8Len: utf8Len,
     utf8Slice: utf8Slice,
     truncateUtf8: truncateUtf8,
+    setWidthTable: setWidthTable,
+    charWidthPx: charWidthPx,
+    truncateToPixels: truncateToPixels,
     variantEffectiveSave: variantEffectiveSave,
     saveText: saveText,
     listSaveText: listSaveText,

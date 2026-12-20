@@ -578,7 +578,7 @@
         return;
       }
       var rawName = nameEl.value.trim() || pending.fileName.replace(/\.(ws|wsc)$/i, "");
-      var name = L.truncateUtf8(rawName, 31).replace(/\s+$/, "");
+      var name = L.truncateToPixels(rawName).replace(/\s+$/, "");
       var isWsc = /wsc$/i.test(pending.fileName) || (u8.length >= 9 && (u8[u8.length - 9] & 1));
       sha1Hex(u8).then(function (sha1) {
         var item = L.makeCustomSelectionItem({
@@ -614,7 +614,7 @@
       var raw = ($("edName") && $("edName").value || "").trim();
       if (!raw) return;
       var truncated = L.utf8Len(raw) > 31;
-      var name = L.truncateUtf8(raw, 31).replace(/\s+$/, "") || it.name;
+      var name = L.truncateToPixels(raw).replace(/\s+$/, "") || it.name;
       var others = state.selection.filter(function (_, i) { return i !== idx; }).map(function (x) { return x.name; });
       it.name = L.uniqueMenuName(name, others);
       it.nameCustom = true;
@@ -1267,12 +1267,17 @@
     bindLanguageSwitch();
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
-      fetch("data/pinyin.json", { cache: "no-cache" })
+      fetch("data/pinyin.json", { cache: "no-cache" }),
+      fetch("data/char_widths.json", { cache: "no-cache" }).catch(function () { return null; })
     ]).then(function (res) {
       if (!res[0].ok || !res[1].ok) throw new Error("HTTP " + res[0].status + " / " + res[1].status);
-      return Promise.all([res[0].json(), res[1].json()]);
+      return Promise.all([
+        res[0].json(), res[1].json(),
+        res[2] && res[2].ok ? res[2].json() : Promise.resolve(null)
+      ]);
     }).then(function (data) {
       var db = data[0], py = data[1];
+      if (data[2]) L.setWidthTable(data[2]);
       state.db = db;
       state.pinyin = py || { initial: {}, pinyin: {} };
       state.masters = db.masters || [];

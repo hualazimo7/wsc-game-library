@@ -206,7 +206,14 @@
       howName2: "在弹出的输入框里填写名字，<b>中文、英文都可以</b>，确认后选单和交接文件会同步更新。",
       howName3: "名字受实机限制：最多 <b>31 字节</b>（中文约 10 字）且不超过屏幕一行约 <b>200px</b> 宽度；超长会自动按字节/像素截断，不会显示不全。",
       howName4: "改好后重新点「生成交接文件」发给作者，作者导入后掌机菜单就显示你改的名字。",
-      guideTip: "提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。"
+      guideTip: "提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。",
+      previewBtn: "实机预览",
+      previewBtnTitle: "不用生成交接文件，直接查看当前选单在掌机菜单上的显示效果",
+      previewTitle: "实机菜单预览",
+      previewDesc: "这是当前选单在掌机上的菜单效果（按序号排列，第一行高亮）。名字按实机字体逐像素绘制，超宽会按屏幕宽度自动截断。",
+      previewLegendSel: "当前选中（第一项）",
+      previewLegendCut: "超宽名字按屏幕宽度截断",
+      previewFoot: "这只是菜单显示效果预览，<b>不会生成合卡文件</b>。确认后点「生成交接文件」发给作者即可。"
     },
     en: {
       docTitle: "WSC Game Library · Online Picker & Capacity Planner",
@@ -378,7 +385,14 @@
       howName2: "Type the name in the dialog — <b>Chinese or English both work</b>. Confirm and the selection and handoff file update together.",
       howName3: "Names are limited by the hardware: at most <b>31 bytes</b> (~10 Chinese chars) and about <b>200px</b> per line. Longer names are auto-trimmed by bytes/pixels, never clipped.",
       howName4: "After editing, click <b>Generate handoff file</b> again and send it to the author; the console menu will show your name.",
-      guideTip: "Tip: library games default to their Chinese name and follow the UI language switch; once you double-click rename, your typed name is kept."
+      guideTip: "Tip: library games default to their Chinese name and follow the UI language switch; once you double-click rename, your typed name is kept.",
+      previewBtn: "Console preview",
+      previewBtnTitle: "See how your selection looks on the handheld menu without generating a handoff file",
+      previewTitle: "Console menu preview",
+      previewDesc: "How your current selection looks on the handheld (numbered, first row highlighted). Names are drawn pixel-by-pixel with the console font; over-wide names are trimmed to fit.",
+      previewLegendSel: "Currently selected (first item)",
+      previewLegendCut: "Over-wide names trimmed to fit",
+      previewFoot: "This is only a display preview — <b>no cartridge file is generated</b>. When ready, click <b>Generate handoff file</b> and send it to the author."
     }
   };
 
@@ -1006,6 +1020,7 @@
     }
     $("exportBtn").disabled = state.selection.length === 0;
     $("codeBtn").disabled = state.selection.length === 0;
+    if ($("previewBtn")) $("previewBtn").disabled = state.selection.length === 0;
     $("removeSelBtn").disabled = state.selection.length === 0;
     $("clearSelBtn").disabled = state.selection.length === 0;
   }
@@ -1139,6 +1154,32 @@
     });
     toast(T("toastExported", { fname: fname }));
   }
+
+  /* ------------------------------------------------------------ 实机菜单预览（Canvas，纯前端） */
+  function showPreview() {
+    if (!state.selection.length) {
+      showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyExportBody") + "</p>", okText: T("gotIt") });
+      return;
+    }
+    if (!window.WSCPreview) {
+      toast(isEn() ? "Preview module not loaded" : "预览模块未加载");
+      return;
+    }
+    var names = state.selection.map(function (it) { return it.name; });
+    var rows = window.WSCPreview.drawMenu($("previewCanvas"), names, { scale: 3 });
+    // 列表：显示实际名字 + 是否被截断
+    var list = rows.map(function (r, i) {
+      var cut = r.full !== r.name;
+      return '<div class="pv-row' + (i === 0 ? " sel" : "") + '">' +
+        '<span class="pv-num">' + (i + 1) + "</span>" +
+        '<span class="pv-name">' + esc(r.name) + "</span>" +
+        (cut ? '<span class="pv-cut">' + esc(T("previewLegendCut")) + "</span>" : "") + "</div>";
+    }).join("");
+    $("previewNames").innerHTML = list;
+    $("previewBackdrop").hidden = false;
+  }
+
+  function closePreview() { $("previewBackdrop").hidden = true; }
 
   /* ------------------------------------------------------------ 文本选单码（无需传文件） */
   function copyPlainText(text) {
@@ -1302,6 +1343,10 @@
     $("uploadRomBtn").addEventListener("click", uploadOwnRom);
     $("exportBtn").addEventListener("click", exportHandoff);
     $("codeBtn").addEventListener("click", copySelectionCode);
+    $("previewBtn").addEventListener("click", showPreview);
+    $("previewClose").addEventListener("click", closePreview);
+    $("previewDone").addEventListener("click", closePreview);
+    $("previewBackdrop").addEventListener("click", function (e) { if (e.target === $("previewBackdrop")) closePreview(); });
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
     // 实机预览图：中文 / 英文菜单切换
@@ -1331,16 +1376,19 @@
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
       fetch("data/pinyin.json", { cache: "no-cache" }),
-      fetch("data/char_widths.json", { cache: "no-cache" }).catch(function () { return null; })
+      fetch("data/char_widths.json", { cache: "no-cache" }).catch(function () { return null; }),
+      fetch("data/menu_glyphs.json", { cache: "no-cache" }).catch(function () { return null; })
     ]).then(function (res) {
       if (!res[0].ok || !res[1].ok) throw new Error("HTTP " + res[0].status + " / " + res[1].status);
       return Promise.all([
         res[0].json(), res[1].json(),
-        res[2] && res[2].ok ? res[2].json() : Promise.resolve(null)
+        res[2] && res[2].ok ? res[2].json() : Promise.resolve(null),
+        res[3] && res[3].ok ? res[3].json() : Promise.resolve(null)
       ]);
     }).then(function (data) {
       var db = data[0], py = data[1];
       if (data[2]) L.setWidthTable(data[2]);
+      if (data[3] && window.WSCPreview) window.WSCPreview.setGlyphData(data[3]);
       state.db = db;
       state.pinyin = py || { initial: {}, pinyin: {} };
       state.masters = db.masters || [];

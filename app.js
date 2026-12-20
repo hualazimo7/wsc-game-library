@@ -4,6 +4,11 @@
   var L = window.WSCLogic;
   var $ = function (id) { return document.getElementById(id); };
   var STORAGE_KEY = "wsc_web_selection_v1";
+  var LANG_KEY = "wsc_web_lang";
+
+  function loadLang() {
+    try { return localStorage.getItem(LANG_KEY) === "en" ? "en" : "zh"; } catch (e) { return "zh"; }
+  }
 
   var state = {
     db: null,
@@ -21,8 +26,260 @@
     currentVariant: null,
     checked: Object.create(null),
     selection: [],
-    cart: 64
+    cart: 64,
+    lang: "zh"
   };
+  state.lang = loadLang();
+
+  function isEn() { return state.lang === "en"; }
+
+  /* ------------------------------------------------------------ i18n strings */
+  var STR = {
+    zh: {
+      docTitle: "WSC 游戏库 · 在线选单与容量预估",
+      metaDesc: "WonderSwan / WonderSwan Color 游戏库在线选单：查看 214 款游戏的封面、中文名、英文名、容量与存档格式，支持四种卡带规格容量预估，并生成合卡交接文件。",
+      appTitle: "WSC 游戏库",
+      appTag: "在线选单",
+      heroSub: "WonderSwan / WonderSwan Color · 共 <b id=\"statTitles\">{titles}</b> 款游戏 / <b id=\"statVariants\">{variants}</b> 个版本 · 点击表头可排序",
+      stepsAria: "使用步骤",
+      step1: "选游戏加入选单",
+      step2: "选择卡带规格看容量预估",
+      step3: "发送交接文件或选单码给作者",
+      langAria: "界面语言",
+      langZhTitle: "中文界面",
+      langEnTitle: "English UI",
+      loading: "正在加载游戏库数据…",
+      loadFailTitle: "游戏库数据加载失败",
+      loadFailRetry: "请检查网络后刷新页面重试。",
+      listAria: "游戏列表",
+      searchPh: "搜索中文名 / 英文名 / 别名…",
+      searchAria: "搜索游戏",
+      clearSearch: "清空搜索",
+      filterAria: "分类筛选",
+      addChecked: "加入勾选（{n}）",
+      colCover: "封面",
+      colCn: "中文名",
+      colEn: "英文原名",
+      colPlatform: "平台",
+      colRom: "容量",
+      colSave: "存档格式",
+      colIps: "IPS",
+      checkAllTitle: "勾选当前列表全部",
+      counter: "显示 {shown} / {total} 条 · 内置 {variants} 个版本",
+      tableEmpty: "没有符合条件的游戏",
+      selectGameAria: "勾选 {name}",
+      detailAria: "游戏详情",
+      detailEmpty: "从左侧列表选择一款游戏<br>查看封面、版本与存档信息",
+      dtKind: "版本类型",
+      dtSave: "存档格式",
+      dtIps: "IPS 补丁",
+      dtRom: "ROM 文件",
+      romVersion: "ROM 版本",
+      addBtn: "添加到选单",
+      detailHint: "加入选单后在下方查看容量预估；容量不超限即可生成交接文件。",
+      cartAria: "选单与容量预估",
+      cartTitle: "选单与容量预估",
+      cartSub: "选单 {n} 款 · 上限 {max} 款",
+      specTitle: "卡带规格（Flash + SRAM）",
+      estTitle: "容量预估",
+      saveLabel: "存档",
+      selBlockTitle: "选单",
+      selCountInline: "（{n} 款）",
+      selColName: "选单名称",
+      selColVer: "版本",
+      selColRom: "容量",
+      selColSave: "存档",
+      selEmpty: "选单为空：在左侧选择游戏后点击「添加到选单」",
+      selRemoveAria: "勾选移出 {name}",
+      selTitle: "{name}（{label}）",
+      exportBtn: "生成交接文件",
+      codeBtn: "复制选单码",
+      removeSelBtn: "移出选中",
+      clearSelBtn: "清空选单",
+      exportHint: "聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。",
+      footer: "WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。\n    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。",
+      cancel: "取消",
+      ok: "确定",
+      gotIt: "知道了",
+      okay: "好的",
+      kind_official: "官方原版",
+      kind_cn_patch: "汉化版",
+      kind_en_patch: "英化版",
+      kind_homebrew: "自制游戏",
+      sortCol_cn: "中文名",
+      sortCol_en: "英文原名",
+      sortCol_rom: "容量",
+      sortCol_save: "存档格式",
+      sortAscSuffix: " 升序，点击切换降序",
+      sortDescSuffix: " 降序，点击切换升序",
+      sortClick: "点击按此列排序",
+      badgeColor: " · 仅彩色机可运行",
+      badge16: " · 16位总线",
+      builtinRom: "内置 · {kb}KB",
+      saveNoteConverted: "（原始 {orig}，已由 IPS 转为 {save}）",
+      saveNoteNoIps: "（无可用 IPS，无法在合卡中存档）",
+      /* modals / toasts */
+      modalFullTitle: "选单已满",
+      modalFullBody: "菜单最多容纳 <b>{max}</b> 个游戏，请先移出部分选单条目再添加。",
+      modalFullBatchBody: "菜单最多容纳 <b>{max}</b> 个游戏。</p><p>本次已加入 {ok} 款，剩余 {left} 款未加入。请先移出部分条目再继续。",
+      toastAdded: "已加入选单：{name}（{label}）",
+      toastAddedMany: "已加入选单 {n} 款",
+      toastPickRemove: "请先勾选要移出的选单条目",
+      toastRemoved: "已移出 {n} 款",
+      modalClearTitle: "清空选单",
+      modalClearBody: "确定清空选单中的 <b>{n}</b> 款游戏？",
+      btnClear: "清空",
+      toastCleared: "选单已清空",
+      modalEmptyTitle: "选单为空",
+      emptyExportBody: "请先把游戏加入选单，再生成交接文件。",
+      emptyCodeBody: "请先把游戏加入选单，再复制选单码。",
+      modalCapacityTitle: "容量不足",
+      capExportBody: "当前选单超出「{cart}」的容量，无法生成交接文件：",
+      capCodeBody: "当前选单超出「{cart}」的容量，无法生成选单码：",
+      capHint: "请移出部分游戏、改用更大容量的卡型，或减少存档占用后再生成。",
+      exportTitle: "交接文件已生成",
+      exportBodyPrefix: "已开始下载：",
+      exportDetail: "共 {n} 款游戏 · {cart}<br>ROM {rom}MB / {total}MB · 存档 {save}KB / {stotal}KB",
+      exportSendHint: "请把下载的 <b>.wscsel</b> 文件发给作者，由作者导入合卡工具制作卡带。",
+      toastExported: "已生成并下载：{fname}",
+      handoffFile: "WSC选单_{cart}MB_{n}款.wscsel",
+      codeFailTitle: "无法生成选单码",
+      codeFailGeneric: "生成选单码失败，请刷新页面后重试。",
+      codeCopiedTitle: "选单码已复制",
+      codeReadyTitle: "选单码已生成",
+      codeCopiedBody: "选单码已复制到剪贴板，直接粘贴到聊天发给作者即可（纯文本，无需传文件）。",
+      codeReadyBody: "请全选下方选单码复制后发给作者：",
+      codeModalDetail: "共 {n} 款游戏 · {cart}<br>作者在合卡工具点击「导入选单数据…」粘贴选单码即可导入。"
+    },
+    en: {
+      docTitle: "WSC Game Library · Online Picker & Capacity Planner",
+      metaDesc: "WonderSwan / WonderSwan Color game library online picker: browse covers, titles, sizes and save formats for 214 games, check capacity for four cartridge specs, and generate multicart handoff files.",
+      appTitle: "WSC Game Library",
+      appTag: "Online Picker",
+      heroSub: "WonderSwan / WonderSwan Color · <b id=\"statTitles\">{titles}</b> games / <b id=\"statVariants\">{variants}</b> versions · Click column headers to sort",
+      stepsAria: "How it works",
+      step1: "Pick games into the selection",
+      step2: "Choose a cart spec & check capacity",
+      step3: "Send the handoff file or selection code",
+      langAria: "Interface language",
+      langZhTitle: "中文界面",
+      langEnTitle: "English UI",
+      loading: "Loading game library…",
+      loadFailTitle: "Failed to load game library data",
+      loadFailRetry: "Check your connection and reload the page.",
+      listAria: "Game list",
+      searchPh: "Search title / alias…",
+      searchAria: "Search games",
+      clearSearch: "Clear search",
+      filterAria: "Filter by category",
+      addChecked: "Add checked ({n})",
+      colCover: "Cover",
+      colCn: "Chinese name",
+      colEn: "Title",
+      colPlatform: "Platform",
+      colRom: "Size",
+      colSave: "Save",
+      colIps: "IPS",
+      checkAllTitle: "Check all games in the current list",
+      counter: "Showing {shown} of {total} · {variants} built-in versions",
+      tableEmpty: "No matching games",
+      selectGameAria: "Select {name}",
+      detailAria: "Game details",
+      detailEmpty: "Select a game from the list<br>to view its cover, versions and save info",
+      dtKind: "Edition",
+      dtSave: "Save format",
+      dtIps: "IPS patch",
+      dtRom: "ROM file",
+      romVersion: "ROM version",
+      addBtn: "Add to selection",
+      detailHint: "Add games and check the capacity estimate below; once within the limits you can generate a handoff.",
+      cartAria: "Selection and capacity estimate",
+      cartTitle: "Selection & Capacity",
+      cartSub: "Selection: {n} games · limit {max}",
+      specTitle: "Cartridge spec (Flash + SRAM)",
+      estTitle: "Capacity estimate",
+      saveLabel: "Save",
+      selBlockTitle: "Selection",
+      selCountInline: " ({n} selected)",
+      selColName: "Menu name",
+      selColVer: "Version",
+      selColRom: "Size",
+      selColSave: "Save",
+      selEmpty: "Selection is empty: pick a game on the left and click \"Add to selection\"",
+      selRemoveAria: "Check to remove {name}",
+      selTitle: "{name} ({label})",
+      exportBtn: "Generate handoff file",
+      codeBtn: "Copy selection code",
+      removeSelBtn: "Remove checked",
+      clearSelBtn: "Clear selection",
+      exportHint: "Chat tools won't send files? Click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author, who pastes it into “Import selection data…” in the multicart tool. You can also generate a <b>.wscsel</b> handoff file.",
+      footer: "WSC Game Library · Web edition: data for 214 games / 341 versions, covers and IPS info are served online — no install or local ROMs needed.\n    Once your selection fits the limits, generate a <b>.wscsel</b> handoff file or click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author to build your cartridge. Up to 63 games per selection.",
+      cancel: "Cancel",
+      ok: "OK",
+      gotIt: "Got it",
+      okay: "OK",
+      kind_official: "Official",
+      kind_cn_patch: "Chinese patch",
+      kind_en_patch: "English patch",
+      kind_homebrew: "Homebrew",
+      sortCol_cn: "Chinese name",
+      sortCol_en: "Title",
+      sortCol_rom: "Size",
+      sortCol_save: "Save",
+      sortAscSuffix: " sorted ascending — click to sort descending",
+      sortDescSuffix: " sorted descending — click to sort ascending",
+      sortClick: "Click to sort by this column",
+      badgeColor: " · Color console only",
+      badge16: " · 16-bit bus",
+      builtinRom: "Built-in · {kb}KB",
+      saveNoteConverted: " (original {orig}, converted to {save} by IPS)",
+      saveNoteNoIps: " (no usable IPS; cannot save on a multicart)",
+      /* modals / toasts */
+      modalFullTitle: "Selection full",
+      modalFullBody: "The menu holds at most <b>{max}</b> games. Remove some items first.",
+      modalFullBatchBody: "The menu holds at most <b>{max}</b> games.</p><p>Added {ok} this time; {left} more could not be added. Remove some items first, then continue.",
+      toastAdded: "Added to selection: {name} ({label})",
+      toastAddedMany: "Added {n} game(s) to selection",
+      toastPickRemove: "Check the selection items to remove first",
+      toastRemoved: "Removed {n} item(s)",
+      modalClearTitle: "Clear selection",
+      modalClearBody: "Clear <b>{n}</b> games from the selection?",
+      btnClear: "Clear",
+      toastCleared: "Selection cleared",
+      modalEmptyTitle: "Selection is empty",
+      emptyExportBody: "Add games to the selection before generating a handoff file.",
+      emptyCodeBody: "Add games to the selection before copying the selection code.",
+      modalCapacityTitle: "Not enough capacity",
+      capExportBody: "The selection exceeds the capacity of “{cart}” and cannot generate a handoff file:",
+      capCodeBody: "The selection exceeds the capacity of “{cart}” and cannot generate a selection code:",
+      capHint: "Remove some games, choose a larger cartridge, or reduce save usage and try again.",
+      exportTitle: "Handoff file generated",
+      exportBodyPrefix: "Download started: ",
+      exportDetail: "{n} games · {cart}<br>ROM {rom}MB / {total}MB · Save {save}KB / {stotal}KB",
+      exportSendHint: "Send the downloaded <b>.wscsel</b> file to the author to build your cartridge.",
+      toastExported: "Generated and downloaded: {fname}",
+      handoffFile: "WSC_Selection_{cart}MB_{n}games.wscsel",
+      codeFailTitle: "Cannot generate selection code",
+      codeFailGeneric: "Could not generate the selection code. Please reload the page to refresh the game data.",
+      codeCopiedTitle: "Selection code copied",
+      codeReadyTitle: "Selection code ready",
+      codeCopiedBody: "Selection code copied to the clipboard — paste it into chat and send it to the author (plain text, no file needed).",
+      codeReadyBody: "Select and copy the code below and send it to the author:",
+      codeModalDetail: "{n} games · {cart}<br>The author pastes it into “Import selection data…” in the multicart tool."
+    }
+  };
+
+  function T(key, vars) {
+    var table = STR[state.lang] || STR.zh;
+    var s = Object.prototype.hasOwnProperty.call(table, key) ? table[key]
+      : (Object.prototype.hasOwnProperty.call(STR.zh, key) ? STR.zh[key] : key);
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(String(vars[k]));
+      });
+    }
+    return s;
+  }
 
   /* ------------------------------------------------------------ utils */
   function esc(s) {
@@ -63,7 +320,7 @@
       $("modalIcon").textContent = opts.tone === "error" ? "!" : (opts.tone === "success" ? "✓" : "i");
       var okBtn = $("modalOk");
       var cancelBtn = $("modalCancel");
-      okBtn.textContent = opts.okText || "确定";
+      okBtn.textContent = opts.okText || T("ok");
       if (opts.cancelText) {
         cancelBtn.hidden = false;
         cancelBtn.textContent = opts.cancelText;
@@ -108,6 +365,83 @@
     }, 1500);
   }
 
+  /* ------------------------------------------------------------ language */
+  function renderFilterOptions() {
+    var filter = $("filterSelect");
+    if (!filter) return;
+    filter.innerHTML = L.FILTERS.map(function (f) {
+      return '<option value="' + esc(f) + '">' + esc(L.filterLabel(f, state.lang)) + "</option>";
+    }).join("");
+    filter.value = state.filter;
+  }
+
+  function applyLanguage() {
+    var lang = state.lang;
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+    document.body.classList.toggle("lang-en", lang === "en");
+    document.title = T("docTitle");
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute("content", T("metaDesc"));
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) {
+      el.textContent = T(el.getAttribute("data-i18n"));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-html]"), function (el) {
+      el.innerHTML = T(el.getAttribute("data-i18n-html"));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"), function (el) {
+      el.setAttribute("placeholder", T(el.getAttribute("data-i18n-ph")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-title]"), function (el) {
+      el.setAttribute("title", T(el.getAttribute("data-i18n-title")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (el) {
+      el.setAttribute("aria-label", T(el.getAttribute("data-i18n-aria")));
+    });
+    var heroSub = $("heroSub");
+    if (heroSub) {
+      heroSub.innerHTML = T("heroSub", { titles: state.masters.length || 214, variants: state.totalVariants || 341 });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("#langSwitch button"), function (b) {
+      var on = b.getAttribute("data-lang") === lang;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    renderFilterOptions();
+  }
+
+  function relocalizeSelectionNames() {
+    var used = [];
+    state.selection.forEach(function (it) {
+      var m = state.byId[it.master_id];
+      if (!m) return;
+      var base = isEn() ? (m.en_title || m.cn_name) : (m.cn_name || m.en_title);
+      it.name = L.uniqueMenuName(base, used);
+      used.push(it.name);
+    });
+  }
+
+  function setLanguage(lang) {
+    lang = lang === "en" ? "en" : "zh";
+    if (lang === state.lang) return;
+    state.lang = lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    if (isEn() && state.sortCol === "cn") state.sortCol = "en";
+    relocalizeSelectionNames();
+    applyLanguage();
+    renderList();
+    renderDetail();
+    renderCart();
+    persist();
+  }
+
+  function bindLanguageSwitch() {
+    var wrap = $("langSwitch");
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.querySelectorAll("button[data-lang]"), function (b) {
+      b.addEventListener("click", function () { setLanguage(b.getAttribute("data-lang")); });
+    });
+  }
+
   /* ------------------------------------------------------------ persistence */
   function persist() {
     try {
@@ -136,7 +470,7 @@
         if (!m) return;
         var v = (m.variants || []).filter(function (vv) { return vv.sha1 === x.sha1; })[0];
         if (!v) return;
-        var it = L.makeSelectionItem(m, v, x.name, names);
+        var it = L.makeSelectionItem(m, v, null, names, state.lang);
         state.selection.push(it);
         names.push(it.name);
       });
@@ -152,10 +486,11 @@
       if (!arrow) return;
       if (state.sortCol === key) {
         arrow.textContent = state.sortDir > 0 ? "▲" : "▼";
-        btn.setAttribute("aria-label", (key === "cn" ? "中文名" : key === "en" ? "英文原名" : key === "rom" ? "容量" : "存档格式") + (state.sortDir > 0 ? " 升序，点击切换降序" : " 降序，点击切换升序"));
+        btn.setAttribute("aria-label", T("sortCol_" + key) +
+          (state.sortDir > 0 ? T("sortAscSuffix") : T("sortDescSuffix")));
       } else {
         arrow.textContent = "";
-        btn.setAttribute("aria-label", "点击按此列排序");
+        btn.setAttribute("aria-label", T("sortClick"));
       }
     });
   }
@@ -171,13 +506,14 @@
 
     var rows = list.map(function (m) {
       var v = L.defaultVariant(m);
-      var ip = L.classifyIps(m, v);
-      var saveTxt = L.listSaveText(m, v);
+      var ip = L.classifyIps(m, v, state.lang);
+      var saveTxt = L.listSaveText(m, v, state.lang);
       var saveWarn = String(v.save || "").indexOf("EEPROM") === 0 && v.is_eeprom;
       var selected = state.selectedId === m.id ? " selected" : "";
       var checked = state.checked[m.id] ? " checked" : "";
+      var ariaName = isEn() ? (m.en_title || m.cn_name) : m.cn_name;
       return '<tr data-id="' + esc(m.id) + '" class="' + selected.trim() + '">' +
-        '<td class="col-check"><input type="checkbox" class="row-check"' + checked + ' aria-label="勾选 ' + esc(m.cn_name) + '"></td>' +
+        '<td class="col-check"><input type="checkbox" class="row-check"' + checked + ' aria-label="' + esc(T("selectGameAria", { name: ariaName })) + '"></td>' +
         '<td class="col-cover"><img class="cover-thumb" loading="lazy" src="' + esc(coverUrl(m)) + '" alt="" onerror="this.onerror=null;this.src=\'covers/_placeholder.jpg\'"></td>' +
         '<td class="col-cn" title="' + esc(m.cn_name) + '">' + esc(m.cn_name) + '</td>' +
         '<td class="col-en" title="' + esc(m.en_title) + '">' + esc(m.en_title) + '</td>' +
@@ -189,8 +525,10 @@
     }).join("");
 
     var tbody = $("gameTbody");
-    tbody.innerHTML = rows || '<tr><td colspan="8" class="table-empty">没有符合条件的游戏</td></tr>';
-    $("listCounter").textContent = "显示 " + list.length + " / " + state.masters.length + " 条 · 内置 " + state.totalVariants + " 个版本";
+    tbody.innerHTML = rows || '<tr><td colspan="8" class="table-empty">' + esc(T("tableEmpty")) + '</td></tr>';
+    $("listCounter").textContent = T("counter", {
+      shown: list.length, total: state.masters.length, variants: state.totalVariants
+    });
     updateCheckedUI();
     updateSortHeaders();
     $("searchClear").hidden = !state.query;
@@ -201,7 +539,7 @@
     var n = ids.length;
     var btn = $("addCheckedBtn");
     btn.disabled = n === 0;
-    btn.textContent = "加入勾选（" + n + "）";
+    btn.textContent = T("addChecked", { n: n });
     var all = $("checkAll");
     all.checked = state.shown.length > 0 && n === state.shown.length;
     all.indeterminate = n > 0 && n < state.shown.length;
@@ -223,39 +561,43 @@
     var img = $("detailCover");
     img.onerror = function () { img.onerror = null; img.src = "covers/_placeholder.jpg"; };
     img.src = coverUrl(m);
-    img.alt = m.cn_name;
+    var dispTitle = isEn() ? (m.en_title || m.cn_name) : m.cn_name;
+    img.alt = dispTitle;
 
-    $("detailCn").textContent = m.cn_name;
-    $("detailEn").textContent = m.en_title;
+    $("detailCn").textContent = dispTitle;
+    $("detailEn").textContent = isEn() ? "" : m.en_title;
+    $("detailEn").hidden = isEn();
     var sysname = m.system === "WSC" ? "WonderSwan Color" : "WonderSwan";
-    var extra = v.color_bit ? " · 仅彩色机可运行" : (v.is_16bit ? " · 16位总线" : "");
+    var extra = v.color_bit ? T("badgeColor") : (v.is_16bit ? T("badge16") : "");
     $("detailBadge").textContent = sysname + extra;
 
-    $("fKind").textContent = ({ official: "官方原版", cn_patch: "汉化版", en_patch: "英化版", homebrew: "自制游戏" })[v.src_kind] || v.src_kind || "—";
+    var kindKey = { official: "kind_official", cn_patch: "kind_cn_patch", en_patch: "kind_en_patch", homebrew: "kind_homebrew" }[v.src_kind];
+    $("fKind").textContent = kindKey ? T(kindKey) : (v.src_kind || "—");
 
-    var save = L.saveText(m, v);
+    var save = L.saveText(m, v, state.lang);
     var note = "";
     if (String(v.orig_save || "").indexOf("EEPROM") === 0 && String(v.save || "").indexOf("EEPROM") !== 0) {
-      note = "（原始 " + v.orig_save + "，已由 IPS 转为 " + v.save + "）";
+      note = T("saveNoteConverted", { orig: v.orig_save, save: v.save });
     } else if (v.is_eeprom && String(v.save || "").indexOf("EEPROM") === 0) {
-      note = "（无可用 IPS，无法在合卡中存档）";
+      note = T("saveNoteNoIps");
     }
     var saveWarn = v.is_eeprom && String(v.save || "").indexOf("EEPROM") === 0;
     $("fSave").className = saveWarn ? "warn" : "";
     $("fSave").innerHTML = esc(save) + (note ? '<br><span class="small">' + esc(note) + "</span>" : "");
 
-    var ip = L.classifyIps(m, v);
+    var ip = L.classifyIps(m, v, state.lang);
     $("fIps").className = ip[2] ? "warn" : "";
     $("fIps").textContent = ip[0] + " · " + ip[1];
 
-    $("fRom").innerHTML = "内置 · " + esc(v.size_kb) + "KB" + '<span class="file-line">' + esc(v.file) + "</span>";
+    $("fRom").innerHTML = esc(T("builtinRom", { kb: v.size_kb })) + '<span class="file-line">' + esc(v.file) + "</span>";
 
     var sel = $("variantSelect");
-    if (sel.getAttribute("data-mid") !== m.id) {
+    var selKey = m.id + "|" + state.lang;
+    if (sel.getAttribute("data-mid") !== selKey) {
       sel.innerHTML = (m.variants || []).map(function (vv) {
-        return '<option value="' + esc(vv.label) + '">' + esc(vv.label) + "</option>";
+        return '<option value="' + esc(vv.label) + '">' + esc(L.variantLabel(m, vv, state.lang)) + "</option>";
       }).join("");
-      sel.setAttribute("data-mid", m.id);
+      sel.setAttribute("data-mid", selKey);
     }
     sel.value = v.label;
   }
@@ -285,30 +627,40 @@
     });
   }
 
+  function variantOfItem(it) {
+    var m = state.byId[it.master_id];
+    if (!m) return null;
+    return (m.variants || []).filter(function (vv) { return vv.sha1 === it.sha1; })[0] || null;
+  }
+
   function renderSelection() {
     var tbody = $("selTbody");
     if (!state.selection.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="sel-empty">选单为空：在左侧选择游戏后点击「添加到选单」</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="sel-empty">' + esc(T("selEmpty")) + '</td></tr>';
     } else {
       tbody.innerHTML = state.selection.map(function (it, i) {
         var rom = L.formatRomSize(it.rom_slots * 512);
-        var save = it.save_kb ? (it.save_kind + " " + it.save_kb + "KB") : it.save_kind;
+        var save = it.save_kb ? (it.save_kind + " " + it.save_kb + "KB")
+          : (isEn() && it.save_kind === "NONE" ? "None" : it.save_kind);
+        var m = state.byId[it.master_id];
+        var v = variantOfItem(it);
+        var vlabel = v ? L.variantLabel(m, v, state.lang) : (it.variant_label || "");
         return '<tr data-idx="' + i + '">' +
-          '<td><input type="checkbox" class="sel-check" data-idx="' + i + '" aria-label="勾选移出 ' + esc(it.name) + '"></td>' +
+          '<td><input type="checkbox" class="sel-check" data-idx="' + i + '" aria-label="' + esc(T("selRemoveAria", { name: it.name })) + '"></td>' +
           '<td>' + (i + 1) + "</td>" +
-          '<td class="sel-name" title="' + esc(it.name + "（" + it.variant_label + "）") + '">' + esc(it.name) + "</td>" +
-          "<td>" + esc(it.variant_label) + "</td>" +
+          '<td class="sel-name" title="' + esc(T("selTitle", { name: it.name, label: vlabel })) + '">' + esc(it.name) + "</td>" +
+          "<td>" + esc(vlabel) + "</td>" +
           "<td>" + esc(rom) + "</td>" +
           "<td>" + esc(save) + "</td>" +
           "</tr>";
       }).join("");
     }
-    $("selCountInline").textContent = "（" + state.selection.length + " 款）";
-    $("cartSub").textContent = "选单 " + state.selection.length + " 款 · 上限 " + L.MAX_GAMES + " 款";
+    $("selCountInline").textContent = T("selCountInline", { n: state.selection.length });
+    $("cartSub").textContent = T("cartSub", { n: state.selection.length, max: L.MAX_GAMES });
   }
 
   function renderEstimate() {
-    var est = L.estimate(state.selection, state.cart);
+    var est = L.estimate(state.selection, state.cart, state.lang);
     $("romFill").style.width = est.rom_pct + "%";
     $("romRow").classList.toggle("bad", !est.rom_ok);
     $("romText").textContent = est.rom_text;
@@ -341,17 +693,17 @@
     if (state.selection.length >= L.MAX_GAMES) {
       showModal({
         tone: "error",
-        title: "选单已满",
-        html: "<p>菜单最多容纳 <b>" + L.MAX_GAMES + "</b> 个游戏，请先移出部分选单条目再添加。</p>",
-        okText: "知道了"
+        title: T("modalFullTitle"),
+        html: "<p>" + T("modalFullBody", { max: L.MAX_GAMES }) + "</p>",
+        okText: T("gotIt")
       });
       return false;
     }
-    var item = L.makeSelectionItem(m, v, null, state.selection.map(function (x) { return x.name; }));
+    var item = L.makeSelectionItem(m, v, null, state.selection.map(function (x) { return x.name; }), state.lang);
     state.selection.push(item);
     renderCart();
     persist();
-    if (!quiet) toast("已加入选单：" + item.name + "（" + v.label + "）");
+    if (!quiet) toast(T("toastAdded", { name: item.name, label: L.variantLabel(m, v, state.lang) }));
     return true;
   }
 
@@ -372,14 +724,14 @@
         persist();
         showModal({
           tone: "error",
-          title: "选单已满",
-          html: "<p>菜单最多容纳 <b>" + L.MAX_GAMES + "</b> 个游戏。</p><p>本次已加入 " + okN + " 款，剩余 " + (list.length - i) + " 款未加入。请先移出部分条目再继续。</p>",
-          okText: "知道了"
+          title: T("modalFullTitle"),
+          html: "<p>" + T("modalFullBatchBody", { max: L.MAX_GAMES, ok: okN, left: list.length - i }) + "</p>",
+          okText: T("gotIt")
         });
         return;
       }
       var v = L.defaultVariant(m);
-      var item = L.makeSelectionItem(m, v, null, state.selection.map(function (x) { return x.name; }));
+      var item = L.makeSelectionItem(m, v, null, state.selection.map(function (x) { return x.name; }), state.lang);
       state.selection.push(item);
       state.checked[m.id] = false;
       delete state.checked[m.id];
@@ -388,70 +740,72 @@
     renderCart();
     renderList();
     persist();
-    toast("已加入选单 " + okN + " 款");
+    toast(T("toastAddedMany", { n: okN }));
   }
 
   function removeSelectedFromSelection() {
     var checks = Array.prototype.slice.call(document.querySelectorAll("#selTbody .sel-check:checked"))
       .map(function (c) { return parseInt(c.getAttribute("data-idx"), 10); });
     if (!checks.length) {
-      toast("请先勾选要移出的选单条目");
+      toast(T("toastPickRemove"));
       return;
     }
     state.selection = state.selection.filter(function (_, i) { return checks.indexOf(i) < 0; });
     renderCart();
     persist();
-    toast("已移出 " + checks.length + " 款");
+    toast(T("toastRemoved", { n: checks.length }));
   }
 
   function clearSelection() {
     if (!state.selection.length) return;
     showModal({
-      title: "清空选单",
-      html: "<p>确定清空选单中的 <b>" + state.selection.length + "</b> 款游戏？</p>",
-      okText: "清空",
-      cancelText: "取消"
+      title: T("modalClearTitle"),
+      html: "<p>" + T("modalClearBody", { n: state.selection.length }) + "</p>",
+      okText: T("btnClear"),
+      cancelText: T("cancel")
     }).then(function (ok) {
       if (!ok) return;
       state.selection = [];
       renderCart();
       persist();
-      toast("选单已清空");
+      toast(T("toastCleared"));
     });
   }
 
   function exportHandoff() {
     if (!state.selection.length) {
-      showModal({ title: "选单为空", html: "<p>请先把游戏加入选单，再生成交接文件。</p>", okText: "知道了" });
+      showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyExportBody") + "</p>", okText: T("gotIt") });
       return;
     }
-    var est = L.estimate(state.selection, state.cart);
+    var est = L.estimate(state.selection, state.cart, state.lang);
     if (!est.ok) {
       showModal({
         tone: "error",
-        title: "容量不足",
-        html: "<p>当前选单超出「" + esc(L.CART_LABELS[state.cart]) + "」的容量，无法生成交接文件：</p>" +
+        title: T("modalCapacityTitle"),
+        html: "<p>" + T("capExportBody", { cart: esc(L.CART_LABELS[state.cart]) }) + "</p>" +
           '<div class="err-list">' + est.errors.map(function (e) { return "• " + esc(e); }).join("<br>") + "</div>" +
-          '<p style="margin-top:8px">请移出部分游戏、改用更大容量的卡型，或减少存档占用后再生成。</p>',
-        okText: "知道了"
+          '<p style="margin-top:8px">' + T("capHint") + "</p>",
+        okText: T("gotIt")
       });
       return;
     }
     var data = L.buildHandoff(state.selection, state.cart, new Date());
-    var fname = "WSC选单_" + state.cart + "MB_" + state.selection.length + "款.wscsel";
+    var fname = T("handoffFile", { cart: state.cart, n: state.selection.length });
     var text = JSON.stringify(data, null, 1);
     downloadText(fname, text);
     showModal({
       tone: "success",
-      title: "交接文件已生成",
-      html: "<p>已开始下载：<b>" + esc(fname) + "</b></p>" +
-        '<div class="detail-list">共 ' + state.selection.length + " 款游戏 · " + esc(L.CART_LABELS[state.cart]) + "<br>" +
-        "ROM " + round2(est.rom_used_kb / 1024) + "MB / " + round2(est.rom_total_kb / 1024) + "MB · 存档 " +
-        est.save_used_kb + "KB / " + est.save_total_kb + "KB</div>" +
-        '<p style="margin-top:10px">请把下载的 <b>.wscsel</b> 文件发给作者，由作者导入合卡工具制作卡带。</p>',
-      okText: "好的"
+      title: T("exportTitle"),
+      html: "<p>" + T("exportBodyPrefix") + "<b>" + esc(fname) + "</b></p>" +
+        '<div class="detail-list">' + T("exportDetail", {
+          n: state.selection.length, cart: esc(L.CART_LABELS[state.cart]),
+          rom: round2(est.rom_used_kb / 1024), total: round2(est.rom_total_kb / 1024),
+          save: est.save_used_kb, stotal: est.save_total_kb
+        }) + "</div>" +
+        '<p style="margin-top:10px">' + T("exportSendHint") + "</p>",
+      okText: T("okay")
     });
-    toast("已生成并下载：" + fname);
+    toast(T("toastExported", { fname: fname }));
   }
 
   /* ------------------------------------------------------------ 文本选单码（无需传文件） */
@@ -484,39 +838,38 @@
 
   function copySelectionCode() {
     if (!state.selection.length) {
-      showModal({ title: "选单为空", html: "<p>请先把游戏加入选单，再复制选单码。</p>", okText: "知道了" });
+      showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyCodeBody") + "</p>", okText: T("gotIt") });
       return;
     }
     var cart = state.cart;
-    var est = L.estimate(state.selection, cart);
+    var est = L.estimate(state.selection, cart, state.lang);
     if (!est.ok) {
       showModal({
         tone: "error",
-        title: "容量不足",
-        html: "<p>当前选单超出「" + esc(L.CART_LABELS[cart]) + "」的容量，无法生成选单码：</p>" +
+        title: T("modalCapacityTitle"),
+        html: "<p>" + T("capCodeBody", { cart: esc(L.CART_LABELS[cart]) }) + "</p>" +
           '<div class="err-list">' + est.errors.map(function (e) { return "• " + esc(e); }).join("<br>") + "</div>" +
-          '<p style="margin-top:8px">请移出部分游戏、改用更大容量的卡型，或减少存档占用后再生成。</p>',
-        okText: "知道了"
+          '<p style="margin-top:8px">' + T("capHint") + "</p>",
+        okText: T("gotIt")
       });
       return;
     }
     var code;
     try {
-      code = L.encodeSelectionCode(state.selection, cart, state.byId);
+      code = L.encodeSelectionCode(state.selection, cart, state.byId, state.lang);
     } catch (e) {
-      showModal({ tone: "error", title: "无法生成选单码", html: "<p>" + esc((e && e.message) || String(e)) + "</p>", okText: "知道了" });
+      var failMsg = isEn() ? T("codeFailGeneric") : ((e && e.message) || String(e));
+      showModal({ tone: "error", title: T("codeFailTitle"), html: "<p>" + esc(failMsg) + "</p>", okText: T("gotIt") });
       return;
     }
     copyPlainText(code).then(function (ok) {
       showModal({
         tone: "success",
-        title: ok ? "选单码已复制" : "选单码已生成",
-        html: "<p>" + (ok ? "选单码已复制到剪贴板，直接粘贴到聊天发给作者即可（纯文本，无需传文件）。"
-                          : "请全选下方选单码复制后发给作者：") + "</p>" +
+        title: ok ? T("codeCopiedTitle") : T("codeReadyTitle"),
+        html: "<p>" + (ok ? T("codeCopiedBody") : T("codeReadyBody")) + "</p>" +
           '<textarea class="code-box" id="codeBox" readonly rows="4" spellcheck="false">' + esc(code) + "</textarea>" +
-          '<div class="detail-list">共 ' + state.selection.length + " 款游戏 · " + esc(L.CART_LABELS[cart]) +
-          "<br>作者在合卡工具点击「导入选单数据…」粘贴选单码即可导入。</div>",
-        okText: "好的"
+          '<div class="detail-list">' + T("codeModalDetail", { n: state.selection.length, cart: esc(L.CART_LABELS[cart]) }) + "</div>",
+        okText: T("okay")
       });
       setTimeout(function () {
         var box = document.getElementById("codeBox");
@@ -527,11 +880,8 @@
 
   /* ------------------------------------------------------------ init & events */
   function buildStaticUI() {
+    renderFilterOptions();
     var filter = $("filterSelect");
-    filter.innerHTML = L.FILTERS.map(function (f) {
-      return '<option value="' + esc(f) + '">' + esc(f) + "</option>";
-    }).join("");
-    filter.value = state.filter;
 
     var spec = $("specList");
     spec.innerHTML = L.CART_OPTIONS.map(function (c) {
@@ -620,6 +970,8 @@
   }
 
   function init() {
+    applyLanguage();
+    bindLanguageSwitch();
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
       fetch("data/pinyin.json", { cache: "no-cache" })
@@ -637,10 +989,10 @@
         state.byId[m.id] = m;
         state.totalVariants += (m.variants || []).length;
       });
-      if ($("statTitles")) $("statTitles").textContent = state.masters.length;
-      if ($("statVariants")) $("statVariants").textContent = state.totalVariants;
       buildStaticUI();
       restoreSelection();
+      applyLanguage();
+      if (isEn() && state.sortCol === "cn") state.sortCol = "en";
       renderList();
       renderDetail();
       renderCart();
@@ -648,9 +1000,9 @@
       $("app").hidden = false;
     }).catch(function (err) {
       $("loadingText").innerHTML =
-        '<div class="load-error">游戏库数据加载失败</div>' +
+        '<div class="load-error">' + esc(T("loadFailTitle")) + "</div>" +
         "<div>" + esc(err && err.message ? err.message : String(err)) + "</div>" +
-        '<div style="margin-top:8px">请检查网络后刷新页面重试。</div>';
+        '<div style="margin-top:8px">' + esc(T("loadFailRetry")) + "</div>";
     });
   }
 
@@ -658,5 +1010,5 @@
   else init();
 
   // expose for automated tests (harmless in production)
-  window.__WSC_APP__ = { state: state };
+  window.__WSC_APP__ = { state: state, setLanguage: setLanguage, applyLanguage: applyLanguage };
 })();

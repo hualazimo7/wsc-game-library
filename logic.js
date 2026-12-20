@@ -23,6 +23,8 @@
     return isFinite(n) ? n : (d || 0);
   }
 
+  function isEn(lang) { return lang === "en"; }
+
   /* ---------------- UTF-8 helpers (31-byte menu name rule) ---------------- */
   var encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
   var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8") : null;
@@ -72,32 +74,57 @@
     return [v.save_kind || "NONE", 0];
   }
 
-  function saveText(master, v) {
-    var eff = (v && v.save) || "";
-    if (String(v.orig_save || "").indexOf("EEPROM") === 0 && eff.indexOf("EEPROM") !== 0) {
-      return eff + "（IPS 转换）";
-    }
-    if (v.is_eeprom && eff.indexOf("EEPROM") === 0) return eff + "（无可用补丁）";
+  function saveValueLabel(raw, lang) {
+    var eff = raw == null ? "" : String(raw);
+    if (!isEn(lang)) return eff;
+    if (eff === "无存档") return "No save";
+    if (eff.indexOf("未知") === 0) return eff.replace(/^未知\s*/, "Unknown ");
     return eff;
   }
 
-  function listSaveText(master, v) {
-    return saveText(master, v).replace("（IPS 转换）", "（IPS）").replace("（无可用补丁）", " ⚠");
+  function saveText(master, v, lang) {
+    var vv = v || {};
+    var eff = saveValueLabel(vv.save, lang);
+    if (String(vv.orig_save || "").indexOf("EEPROM") === 0 && String(vv.save || "").indexOf("EEPROM") !== 0) {
+      return eff + (isEn(lang) ? " (IPS converted)" : "（IPS 转换）");
+    }
+    if (vv.is_eeprom && String(vv.save || "").indexOf("EEPROM") === 0) {
+      return eff + (isEn(lang) ? " (no patch available)" : "（无可用补丁）");
+    }
+    return eff;
   }
 
-  function classifyIps(master, v) {
+  function listSaveText(master, v, lang) {
+    return saveText(master, v, lang)
+      .replace("（IPS 转换）", "（IPS）").replace("（无可用补丁）", " ⚠")
+      .replace(" (IPS converted)", " (IPS)").replace(" (no patch available)", " ⚠");
+  }
+
+  function classifyIps(master, v, lang) {
     var st = (v && v.ips_status) || "none";
     var pf = v && v.patch;
-    if (st === "ok" && pf) return ["已应用", pf + "（数据库匹配，已验证）", false];
-    if (st === "unverified" && pf) return ["已应用*", pf + "（版本不同，校验和提示，建议实机确认）", true];
-    if (st === "not_needed") {
-      if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["无需", "ROM 已是 SRAM，无需补丁", false];
-      return ["无需", master.ips_file ? ("补丁库有 " + master.ips_file + "，当前 ROM 已是 SRAM，未应用") : "无需补丁", false];
+    if (!isEn(lang)) {
+      if (st === "ok" && pf) return ["已应用", pf + "（数据库匹配，已验证）", false];
+      if (st === "unverified" && pf) return ["已应用*", pf + "（版本不同，校验和提示，建议实机确认）", true];
+      if (st === "not_needed") {
+        if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["无需", "ROM 已是 SRAM，无需补丁", false];
+        return ["无需", master.ips_file ? ("补丁库有 " + master.ips_file + "，当前 ROM 已是 SRAM，未应用") : "无需补丁", false];
+      }
+      if (st === "incompatible") return ["不适用", (master.ips_file || pf) + " 与本 ROM 版本不匹配（未应用）", true];
+      if (v.is_eeprom) return ["缺补丁", "EEPROM 存档且没有匹配的 IPS，合卡内无法存档", true];
+      if (String(v.orig_save || "") === "无存档") return ["无需", "游戏无存档", false];
+      return ["无需", "原生 SRAM，无需补丁", false];
     }
-    if (st === "incompatible") return ["不适用", (master.ips_file || pf) + " 与本 ROM 版本不匹配（未应用）", true];
-    if (v.is_eeprom) return ["缺补丁", "EEPROM 存档且没有匹配的 IPS，合卡内无法存档", true];
-    if (String(v.orig_save || "") === "无存档") return ["无需", "游戏无存档", false];
-    return ["无需", "原生 SRAM，无需补丁", false];
+    if (st === "ok" && pf) return ["Applied", pf + " (matched in database, verified)", false];
+    if (st === "unverified" && pf) return ["Applied*", pf + " (different revision; checksum warning, please test on hardware)", true];
+    if (st === "not_needed") {
+      if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["Not needed", "ROM is already SRAM; no patch needed", false];
+      return ["Not needed", master.ips_file ? ("Patch library contains " + master.ips_file + "; ROM is already SRAM, not applied") : "No patch needed", false];
+    }
+    if (st === "incompatible") return ["N/A", (master.ips_file || pf) + " does not match this ROM revision (not applied)", true];
+    if (v.is_eeprom) return ["No patch", "EEPROM save with no matching IPS; cannot save on the multicart", true];
+    if (String(v.orig_save || "") === "无存档") return ["Not needed", "This game has no save data", false];
+    return ["Not needed", "Native SRAM; no patch needed", false];
   }
 
   /* ---------------- ROM slots / capacity estimate (mirrors cart_capacity.py) ---------------- */
@@ -130,7 +157,7 @@
     return -1;
   }
 
-  function estimate(items, cart) {
+  function estimate(items, cart, lang) {
     cart = parseInt(cart, 10);
     items = items || [];
     var slots = cart * 2;
@@ -184,21 +211,32 @@
     }
     var saveTotalKb = slotCount * unit;
 
+    var en = isEn(lang);
     var romText;
     if (over16) {
       romOk = false;
-      romText = "超过 16MB 请选 128MB 卡";
+      romText = en ? "Over 16MB — choose the 128MB cart" : "超过 16MB 请选 128MB 卡";
     } else {
-      var suffix = (cart === 64 || cart === 128) ? "（游戏）" : "（含菜单 512KB）";
+      var suffix = (cart === 64 || cart === 128)
+        ? (en ? " (games)" : "（游戏）")
+        : (en ? " (incl. 512KB menu)" : "（含菜单 512KB）");
       romText = fmtNum(romUsedKb / 1024) + "MB / " + fmtNum(romTotalKb / 1024) + "MB" + suffix;
-      if (!romOk) romText += "  ⚠ 空间不足";
+      if (!romOk) romText += en ? "  ⚠ Not enough space" : "  ⚠ 空间不足";
     }
-    var saveTextVal = saveKb + "KB / " + saveTotalKb + "KB" + (saveOk ? "" : "  ⚠ 存档空间不足");
+    var saveTextVal = saveKb + "KB / " + saveTotalKb + "KB" +
+      (saveOk ? "" : (en ? "  ⚠ Not enough save space" : "  ⚠ 存档空间不足"));
 
     var errors = [];
-    if (over16) errors.push("单个 ROM 超过 16MB，请选择 128MB 卡型");
-    else if (!romOk) errors.push("ROM 空间不足：已用 " + fmtNum(romUsedKb / 1024) + "MB，可用 " + fmtNum(romTotalKb / 1024) + "MB");
-    if (!saveOk) errors.push("存档空间不足：已用 " + saveKb + "KB，可用 " + saveTotalKb + "KB");
+    if (over16) {
+      errors.push(en ? "A single ROM exceeds 16MB; choose the 128MB cartridge" : "单个 ROM 超过 16MB，请选择 128MB 卡型");
+    } else if (!romOk) {
+      errors.push(en ? ("Not enough ROM space: used " + fmtNum(romUsedKb / 1024) + "MB, available " + fmtNum(romTotalKb / 1024) + "MB")
+                     : ("ROM 空间不足：已用 " + fmtNum(romUsedKb / 1024) + "MB，可用 " + fmtNum(romTotalKb / 1024) + "MB"));
+    }
+    if (!saveOk) {
+      errors.push(en ? ("Not enough save space: used " + saveKb + "KB, available " + saveTotalKb + "KB")
+                     : ("存档空间不足：已用 " + saveKb + "KB，可用 " + saveTotalKb + "KB"));
+    }
 
     return {
       cart: cart,
@@ -230,6 +268,70 @@
   }
 
   /* ---------------- variants / selection ---------------- */
+  var labelEnCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+
+  function filterLabel(filter, lang) {
+    if (!isEn(lang)) return filter;
+    var map = {
+      "全部游戏": "All games",
+      "仅 WS 黑白": "WS (B&W) only",
+      "仅 WSC 彩色": "WSC (color) only",
+      "汉化版": "Chinese-patched",
+      "英化版": "English-patched",
+      "自制游戏": "Homebrew",
+      "程序/工具": "Programs / tools"
+    };
+    return map[filter] || filter;
+  }
+
+  function variantLabelEnBase(variant) {
+    var obj = variant || {};
+    if (labelEnCache && typeof obj === "object" && labelEnCache.has(obj)) return labelEnCache.get(obj);
+    var label = String(obj.label || "");
+    var kind = obj.src_kind || "";
+    var out = label;
+    if (kind === "cn_patch") {
+      out = "Chinese patch";
+      var mv = label.match(/v\d+(?:\.\d+)*/i);
+      if (mv) out += " " + mv[0];
+      if (label.indexOf("宋体") >= 0) out += " (SimSun font)";
+      else if (label.indexOf("点阵") >= 0) out += " (bitmap font)";
+    } else if (kind === "en_patch") {
+      out = label.replace(/^英化版\s*/, "English patch · ")
+        .replace(/（含亚古兽）/g, " (with Agumon)")
+        .replace(/\[新译\]/g, "[new translation]")
+        .replace(/\[旧译\]/g, "[old translation]");
+    } else if (kind === "homebrew") {
+      out = label.replace(/^原版$/, "Original").replace(/IPS屏幕版/g, "IPS screen version");
+    } else {
+      var pairs = [
+        [/日韩版/g, "Japan/Korea"], [/日版/g, "Japan"], [/港版/g, "Hong Kong"],
+        [/韩版/g, "Korea"], [/美版/g, "USA"], [/世界版/g, "World"],
+        [/体验版/g, "Demo"], [/非卖品/g, "Not for sale"], [/非官方/g, "Unofficial"],
+        [/Alt版/g, "Alt ver."], [/原版/g, "Original"]
+      ];
+      for (var i = 0; i < pairs.length; i++) out = out.replace(pairs[i][0], pairs[i][1]);
+    }
+    if (labelEnCache && typeof obj === "object") labelEnCache.set(obj, out);
+    return out;
+  }
+
+  function variantLabel(master, variant, lang) {
+    if (!variant) return "";
+    if (!isEn(lang)) return variant.label || "";
+    var out = variantLabelEnBase(variant);
+    var list = (master && master.variants) || [];
+    var idx = list.indexOf(variant);
+    if (idx > 0) {
+      var dup = 1;
+      for (var k = 0; k < idx; k++) {
+        if (variantLabelEnBase(list[k]) === out) dup++;
+      }
+      if (dup > 1) out += " #" + dup;
+    }
+    return out;
+  }
+
   function defaultVariant(master) {
     var vs = (master && master.variants) || [];
     for (var i = 0; i < vs.length; i++) {
@@ -239,13 +341,9 @@
     return vs[0] || null;
   }
 
-  function makeSelectionItem(master, variant, menuName, existingNames) {
-    var size = num(variant.size, 0) || num(variant.size_kb, 0) * 1024;
-    if (!size) size = 1024;
-    var slots = Math.max(1, nextPow2RomSize(size) / (512 * 1024));
-    var eff = variantEffectiveSave(variant);
-    var base = String(menuName || master.cn_name || "").trim() || master.cn_name || "";
-    var name = truncateUtf8(base, 31);
+  function uniqueMenuName(baseTitle, existingNames) {
+    var base = String(baseTitle || "").trim();
+    var name = truncateUtf8(base, 31).replace(/\s+$/, "");
     var used = {};
     (existingNames || []).forEach(function (n) { used[n] = true; });
     if (used[name]) {
@@ -257,6 +355,18 @@
         if (!used[cand]) { name = cand; break; }
       }
     }
+    return name;
+  }
+
+  function makeSelectionItem(master, variant, menuName, existingNames, lang) {
+    var size = num(variant.size, 0) || num(variant.size_kb, 0) * 1024;
+    if (!size) size = 1024;
+    var slots = Math.max(1, nextPow2RomSize(size) / (512 * 1024));
+    var eff = variantEffectiveSave(variant);
+    var fallback = isEn(lang) ? (master.en_title || master.cn_name || "") : (master.cn_name || master.en_title || "");
+    var source = menuName || fallback;
+    var base = String(source || "").trim() || fallback;
+    var name = uniqueMenuName(base, existingNames);
     return {
       master_id: master.id,
       system: master.system,
@@ -348,7 +458,7 @@
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
 
-  function encodeSelectionCode(selection, cart, masterIndex) {
+  function encodeSelectionCode(selection, cart, masterIndex, lang) {
     var list = selection || [];
     if (!list.length) throw new Error("选单为空，无法生成选单码");
     cart = parseInt(cart, 10);
@@ -367,9 +477,10 @@
       if (!vc) throw new Error("游戏「" + (it.name || it.cn_name || "?") + "」缺少版本代码（请刷新页面更新数据）");
       payload += vc;
     }
-    var body = "1-" + cart + "-" + payload;
+    var en = isEn(lang);
+    var body = (en ? "1-" + cart + "-en-" + payload : "1-" + cart + "-" + payload);
     var check = codeIndexToStr(crc32Ascii(body) & 0xFFFFF, 4);
-    return CODE_PREFIX + "-" + cart + "-" + payload + "-" + check;
+    return CODE_PREFIX + "-" + cart + (en ? "-EN" : "") + "-" + payload + "-" + check;
   }
 
   /* ---------------- filtering / sorting ---------------- */
@@ -487,6 +598,9 @@
     formatRomSize: formatRomSize,
     defaultVariant: defaultVariant,
     makeSelectionItem: makeSelectionItem,
+    uniqueMenuName: uniqueMenuName,
+    variantLabel: variantLabel,
+    filterLabel: filterLabel,
     localIso: localIso,
     buildHandoff: buildHandoff,
     encodeSelectionCode: encodeSelectionCode,

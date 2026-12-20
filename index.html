@@ -13,32 +13,38 @@
   <header class="hero">
     <div class="hero-inner">
       <div>
-        <h1>WSC 游戏库 <span class="tag">在线选单</span></h1>
-        <p>WonderSwan / WonderSwan Color · 共 <b id="statTitles">214</b> 款游戏 / <b id="statVariants">341</b> 个版本 · 点击表头可排序</p>
+        <h1><span data-i18n="appTitle">WSC 游戏库</span> <span class="tag" data-i18n="appTag">在线选单</span></h1>
+        <p id="heroSub">WonderSwan / WonderSwan Color · 共 <b id="statTitles">214</b> 款游戏 / <b id="statVariants">341</b> 个版本 · 点击表头可排序</p>
       </div>
-      <div class="steps" aria-label="使用步骤">
-        <span class="step-chip"><i>1</i>选游戏加入选单</span>
-        <span class="step-arrow">→</span>
-        <span class="step-chip"><i>2</i>选择卡带规格看容量预估</span>
-        <span class="step-arrow">→</span>
-        <span class="step-chip"><i>3</i>发送交接文件或选单码给作者</span>
+      <div class="hero-side">
+        <div class="lang-switch" id="langSwitch" role="group" aria-label="界面语言" data-i18n-aria="langAria">
+          <button type="button" data-lang="zh" class="active" aria-pressed="true" title="中文界面" data-i18n-title="langZhTitle">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false" title="English UI" data-i18n-title="langEnTitle">EN</button>
+        </div>
+        <div class="steps" aria-label="使用步骤" data-i18n-aria="stepsAria">
+          <span class="step-chip"><i>1</i><span data-i18n="step1">选游戏加入选单</span></span>
+          <span class="step-arrow">→</span>
+          <span class="step-chip"><i>2</i><span data-i18n="step2">选择卡带规格看容量预估</span></span>
+          <span class="step-arrow">→</span>
+          <span class="step-chip"><i>3</i><span data-i18n="step3">发送交接文件或选单码给作者</span></span>
+        </div>
       </div>
     </div>
   </header>
 
   <div id="loading">
     <div class="spinner"></div>
-    <div id="loadingText">正在加载游戏库数据…</div>
+    <div id="loadingText" data-i18n="loading">正在加载游戏库数据…</div>
   </div>
 
   <main id="app" hidden>
-    <section class="panel list-panel" aria-label="游戏列表">
+    <section class="panel list-panel" aria-label="游戏列表" data-i18n-aria="listAria">
       <div class="toolbar">
         <div class="search-box">
-          <input id="searchInput" type="search" placeholder="搜索中文名 / 英文名 / 别名…" autocomplete="off" aria-label="搜索游戏">
-          <button class="search-clear" id="searchClear" type="button" title="清空搜索" aria-label="清空搜索" hidden>×</button>
+          <input id="searchInput" type="search" placeholder="搜索中文名 / 英文名 / 别名…" autocomplete="off" aria-label="搜索游戏" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
+          <button class="search-clear" id="searchClear" type="button" title="清空搜索" aria-label="清空搜索" data-i18n-title="clearSearch" data-i18n-aria="clearSearch" hidden>×</button>
         </div>
-        <select id="filterSelect" class="filter-select" aria-label="分类筛选"></select>
+        <select id="filterSelect" class="filter-select" aria-label="分类筛选" data-i18n-aria="filterAria"></select>
         <div class="toolbar-right">
           <span class="counter" id="listCounter"></span>
           <button class="btn small" id="addCheckedBtn" type="button" disabled>加入勾选（0）</button>
@@ -49,14 +55,14 @@
         <table class="game-table">
           <thead>
             <tr>
-              <th class="col-check"><input type="checkbox" id="checkAll" title="勾选当前列表全部" aria-label="勾选当前列表全部"></th>
-              <th>封面</th>
-              <th><button class="sort-btn" type="button" data-sort="cn">中文名<span class="arrow"></span></button></th>
-              <th><button class="sort-btn" type="button" data-sort="en">英文原名<span class="arrow"></span></button></th>
-              <th>平台</th>
-              <th><button class="sort-btn" type="button" data-sort="rom">容量<span class="arrow"></span></button></th>
-              <th><button class="sort-btn" type="button" data-sort="save">存档格式<span class="arrow"></span></button></th>
-              <th>IPS</th>
+              <th class="col-check"><input type="checkbox" id="checkAll" title="勾选当前列表全部" aria-label="勾选当前列表全部" data-i18n-title="checkAllTitle" data-i18n-aria="checkAllTitle"></th>
+              <th><span data-i18n="colCover">封面</span></th>
+              <th class="col-cn-h"><button class="sort-btn" type="button" data-sort="cn"><span data-i18n="colCn">中文名</span><span class="arrow"></span></button></th>
+              <th><button class="sort-btn" type="button" data-sort="en"><span data-i18n="colEn">英文原名</span><span class="arrow"></span></button></th>
+              <th><span data-i18n="colPlatform">平台</span></th>
+              <th><button class="sort-btn" type="button" data-sort="rom"><span data-i18n="colRom">容量</span><span class="arrow"></span></button></th>
+              <th><button class="sort-btn" type="button" data-sort="save"><span data-i18n="colSave">存档格式</span><span class="arrow"></span></button></th>
+              <th><span data-i18n="colIps">IPS</span></th>
             </tr>
           </thead>
           <tbody id="gameTbody"></tbody>
@@ -64,10 +70,10 @@
       </div>
     </section>
 
-    <aside class="panel detail-panel" id="detailPanel" aria-label="游戏详情">
+    <aside class="panel detail-panel" id="detailPanel" aria-label="游戏详情" data-i18n-aria="detailAria">
       <div id="detailEmpty" class="detail-empty">
         <div class="big-icon">🎮</div>
-        <div>从左侧列表选择一款游戏<br>查看封面、版本与存档信息</div>
+        <div data-i18n-html="detailEmpty">从左侧列表选择一款游戏<br>查看封面、版本与存档信息</div>
       </div>
       <div id="detailBody" hidden>
         <div class="cover-frame" id="detailCoverFrame"><img id="detailCover" alt=""></div>
@@ -75,56 +81,56 @@
         <div class="detail-en" id="detailEn"></div>
         <div class="badge-row"><span class="chip" id="detailBadge"></span></div>
         <dl class="facts">
-          <div class="fact"><dt>版本类型</dt><dd id="fKind">—</dd></div>
-          <div class="fact"><dt>存档格式</dt><dd id="fSave">—</dd></div>
-          <div class="fact"><dt>IPS 补丁</dt><dd id="fIps">—</dd></div>
-          <div class="fact"><dt>ROM 文件</dt><dd id="fRom">—</dd></div>
+          <div class="fact"><dt data-i18n="dtKind">版本类型</dt><dd id="fKind">—</dd></div>
+          <div class="fact"><dt data-i18n="dtSave">存档格式</dt><dd id="fSave">—</dd></div>
+          <div class="fact"><dt data-i18n="dtIps">IPS 补丁</dt><dd id="fIps">—</dd></div>
+          <div class="fact"><dt data-i18n="dtRom">ROM 文件</dt><dd id="fRom">—</dd></div>
         </dl>
         <div class="variant-row">
-          <label for="variantSelect">ROM 版本</label>
+          <label for="variantSelect" data-i18n="romVersion">ROM 版本</label>
           <select id="variantSelect"></select>
         </div>
-        <button class="btn primary block" id="addCurrentBtn" type="button">添加到选单</button>
-        <div class="detail-hint">加入选单后在下方查看容量预估；容量不超限即可生成交接文件。</div>
+        <button class="btn primary block" id="addCurrentBtn" type="button" data-i18n="addBtn">添加到选单</button>
+        <div class="detail-hint" data-i18n="detailHint">加入选单后在下方查看容量预估；容量不超限即可生成交接文件。</div>
       </div>
     </aside>
 
-    <section class="panel cart-panel" aria-label="选单与容量预估">
+    <section class="panel cart-panel" aria-label="选单与容量预估" data-i18n-aria="cartAria">
       <div class="cart-head">
-        <h2>选单与容量预估</h2>
+        <h2 data-i18n="cartTitle">选单与容量预估</h2>
         <span class="sub" id="cartSub">选单 0 款 · 上限 63 款</span>
       </div>
       <div class="cart-grid">
         <div class="cart-block">
-          <div class="cart-block-title">卡带规格（Flash + SRAM）</div>
+          <div class="cart-block-title" data-i18n="specTitle">卡带规格（Flash + SRAM）</div>
           <div class="spec-list" id="specList"></div>
         </div>
         <div class="cart-block">
-          <div class="cart-block-title">容量预估</div>
+          <div class="cart-block-title" data-i18n="estTitle">容量预估</div>
           <div class="est-row" id="romRow">
             <span class="est-label">ROM</span>
             <div class="bar"><div class="bar-fill" id="romFill"></div></div>
             <div class="est-text" id="romText"></div>
           </div>
           <div class="est-row" id="saveRow">
-            <span class="est-label">存档</span>
+            <span class="est-label" data-i18n="saveLabel">存档</span>
             <div class="bar"><div class="bar-fill" id="saveFill"></div></div>
             <div class="est-text" id="saveText"></div>
           </div>
           <div class="est-errors" id="estErrors" hidden role="alert"></div>
         </div>
         <div class="cart-block sel-block">
-          <div class="cart-block-title">选单 <span class="muted" id="selCountInline">（0 款）</span></div>
+          <div class="cart-block-title"><span data-i18n="selBlockTitle">选单</span> <span class="muted" id="selCountInline">（0 款）</span></div>
           <div class="sel-table-wrap">
             <table class="sel-table">
               <thead>
                 <tr>
                   <th style="width:24px"></th>
                   <th>#</th>
-                  <th>选单名称</th>
-                  <th>版本</th>
-                  <th>容量</th>
-                  <th>存档</th>
+                  <th data-i18n="selColName">选单名称</th>
+                  <th data-i18n="selColVer">版本</th>
+                  <th data-i18n="selColRom">容量</th>
+                  <th data-i18n="selColSave">存档</th>
                 </tr>
               </thead>
               <tbody id="selTbody"></tbody>
@@ -132,17 +138,17 @@
           </div>
         </div>
         <div class="sel-actions">
-          <button class="btn primary" id="exportBtn" type="button" disabled>生成交接文件</button>
-          <button class="btn" id="codeBtn" type="button" disabled>复制选单码</button>
-          <button class="btn small" id="removeSelBtn" type="button" disabled>移出选中</button>
-          <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled>清空选单</button>
-          <div class="export-hint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
+          <button class="btn primary" id="exportBtn" type="button" disabled data-i18n="exportBtn">生成交接文件</button>
+          <button class="btn" id="codeBtn" type="button" disabled data-i18n="codeBtn">复制选单码</button>
+          <button class="btn small" id="removeSelBtn" type="button" disabled data-i18n="removeSelBtn">移出选中</button>
+          <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled data-i18n="clearSelBtn">清空选单</button>
+          <div class="export-hint" data-i18n-html="exportHint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="foot">
+  <footer class="foot" data-i18n-html="footer">
     WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
     选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。
   </footer>
@@ -155,8 +161,8 @@
       </div>
       <div class="modal-body" id="modalBody"></div>
       <div class="modal-actions">
-        <button class="btn" id="modalCancel" type="button">取消</button>
-        <button class="btn primary" id="modalOk" type="button">确定</button>
+        <button class="btn" id="modalCancel" type="button" data-i18n="cancel">取消</button>
+        <button class="btn primary" id="modalOk" type="button" data-i18n="ok">确定</button>
       </div>
     </div>
   </div>

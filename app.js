@@ -45,8 +45,10 @@
       step1: "选游戏加入选单",
       step2: "选择卡带规格看容量预估",
       step3: "发送交接文件或选单码给作者",
-      contactBtn: "联系作者",
-      contactBtnTitle: "有问题或要发送交接文件？点此给作者发邮件（hualazimo7@gmail.com）",
+      contactBtnTitle: "点击复制作者邮箱，粘贴到你的网页邮箱发送即可",
+      contactCopy: "复制",
+      toastEmailCopied: "邮箱已复制：hualazimo7@gmail.com",
+      toastEmailCopyFail: "复制失败，请手动选中邮箱：hualazimo7@gmail.com",
       langAria: "界面语言",
       langZhTitle: "中文界面",
       langEnTitle: "English UI",
@@ -203,8 +205,10 @@
       step1: "Pick games into the selection",
       step2: "Choose a cart spec & check capacity",
       step3: "Send the handoff file or selection code",
-      contactBtn: "Contact author",
-      contactBtnTitle: "Questions or sending a handoff file? Email the author (hualazimo7@gmail.com)",
+      contactBtnTitle: "Click to copy the author's email, then paste it into your webmail",
+      contactCopy: "Copy",
+      toastEmailCopied: "Email copied: hualazimo7@gmail.com",
+      toastEmailCopyFail: "Copy failed. Please select the email manually: hualazimo7@gmail.com",
       langAria: "Interface language",
       langZhTitle: "中文界面",
       langEnTitle: "English UI",
@@ -670,11 +674,6 @@
     if (heroSub) {
       heroSub.innerHTML = T("heroSub", { titles: state.masters.length || 214, variants: state.totalVariants || 341 });
     }
-    var contactBtn = $("contactBtn");
-    if (contactBtn) {
-      var subj = lang === "en" ? "WSC Game Library inquiry" : "WSC 游戏库咨询";
-      contactBtn.href = "mailto:" + AUTHOR_EMAIL + "?subject=" + encodeURIComponent(subj);
-    }
     Array.prototype.forEach.call(document.querySelectorAll("#langSwitch button"), function (b) {
       var on = b.getAttribute("data-lang") === lang;
       b.classList.toggle("active", on);
@@ -714,6 +713,24 @@
     if (!wrap) return;
     Array.prototype.forEach.call(wrap.querySelectorAll("button[data-lang]"), function (b) {
       b.addEventListener("click", function () { setLanguage(b.getAttribute("data-lang")); });
+    });
+  }
+
+  function bindContactBtn() {
+    var btn = $("contactBtn");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      copyPlainText(AUTHOR_EMAIL).then(function (ok) {
+        toast(ok ? T("toastEmailCopied") : T("toastEmailCopyFail"));
+        if (ok) {
+          var lbl = btn.querySelector(".contact-copy");
+          if (lbl) {
+            var old = lbl.textContent;
+            lbl.textContent = isEn() ? "Copied" : "已复制";
+            setTimeout(function () { lbl.textContent = old; }, 1600);
+          }
+        }
+      });
     });
   }
 
@@ -1274,6 +1291,7 @@
   function init() {
     applyLanguage();
     bindLanguageSwitch();
+    bindContactBtn();
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
       fetch("data/pinyin.json", { cache: "no-cache" }),

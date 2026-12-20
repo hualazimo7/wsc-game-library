@@ -789,7 +789,7 @@
       });
       return;
     }
-    var data = L.buildHandoff(state.selection, state.cart, new Date());
+    var data = L.buildHandoff(state.selection, state.cart, new Date(), state.lang);
     var fname = T("handoffFile", { cart: state.cart, n: state.selection.length });
     var text = JSON.stringify(data, null, 1);
     downloadText(fname, text);

@@ -393,7 +393,7 @@
       p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   }
 
-  function buildHandoff(selection, cart, now) {
+  function buildHandoff(selection, cart, now, lang) {
     cart = parseInt(cart, 10);
     var est = estimate(selection, cart);
     var items = selection.map(function (it, i) {
@@ -419,6 +419,7 @@
     return {
       format: HANDOFF_FORMAT,
       version: 1,
+      lang: lang === "en" ? "en" : "zh",
       created: localIso(now || new Date()),
       cart_mb: cart,
       cart_label: CART_LABELS[cart],

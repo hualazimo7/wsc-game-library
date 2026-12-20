@@ -6,11 +6,13 @@
   "use strict";
 
   var SCREEN_W = 224, SCREEN_H = 144;
-  var LINE_H = 13, LIST_Y = 14, HEADER_H = 12;
+  var LINE_H = 13, LIST_Y = 14, HEADER_H = 12, FOOTER_Y = 132;
   var NAME_X0 = 6, NAME_RIGHT = 220;
+  // 与菜单固件调色板一致：白底、深蓝字、黄高亮条、镂空深色字（punch-out）。
   var COLORS = {
     bg: "#ffffff", bar: "#ffce52", ink: "#102041",
-    header: "#102041", sel: "#ffffff", footer: "#5a6478", tabbar: "#102041"
+    header: "#102041", headerText: "#ffffff", tabActiveText: "#102041",
+    sel: "#102041", footer: "#5a6478"
   };
 
   var GLYPHS = null;   // {ch: base64(24 bytes)}
@@ -38,6 +40,7 @@
 
   // 逐字形绘制文字到原始像素坐标；返回结束 x。cut=true 时在 NAME_RIGHT 截断。
   function drawText(ctx, x, y, text, color, cut) {
+    if (color) ctx.fillStyle = color;
     var chars = Array.from(String(text || ""));
     for (var i = 0; i < chars.length; i++) {
       var ch = chars[i], w = width(ch);
@@ -60,11 +63,17 @@
     return Array.from(String(text || "")).reduce(function (a, c) { return a + width(c); }, 0);
   }
 
-  // 依次绘制每个游戏名，按实机规则（序号 + 名字，200px 截断），返回实际显示的行数据。
+  // 两位补零序号（与固件 sb_num2 一致）：01. 02. …
+  function indexLabel(i) {
+    var n = i + 1;
+    return (n < 10 ? "0" : "") + n + ".";
+  }
+
+  // 依次绘制每个游戏名，按实机规则（序号 + 名字，220px 截断），返回实际显示的行数据。
   function layout(names) {
     var rows = [];
     for (var i = 0; i < names.length; i++) {
-      var num = String(i + 1) + ".";
+      var num = indexLabel(i);
       var shown = "", x = NAME_X0 + textWidth(num);
       var chars = Array.from(String(names[i] || ""));
       for (var j = 0; j < chars.length; j++) {
@@ -89,37 +98,59 @@
     ctx.save();
     ctx.scale(scale, scale);
 
-    // 顶部标签栏：GAMES / TOOLS / OPTIONS / ABOUT（GAMES 高亮）
-    ctx.fillStyle = COLORS.tabbar;
-    ctx.fillRect(0, 0, SCREEN_W, HEADER_H);
-    var tabs = ["GAMES", "TOOLS", "OPTIONS", "ABOUT"];
+    // 顶部标签栏：每个标签 56px，当前页黄底+镂空深色字，其余深蓝底+白字。
+    var en = opts.lang !== "zh";
+    var tabs = en ? ["GAMES", "TOOLS", "OPTIONS", "ABOUT"]
+                  : ["游戏", "工具", "设置", "关于"];
     for (var t = 0; t < 4; t++) {
+      var active = t === 0;
+      ctx.fillStyle = active ? COLORS.bar : COLORS.header;
+      ctx.fillRect(56 * t, 0, 56, HEADER_H);
       var tw = textWidth(tabs[t]);
       var tx = 56 * t + Math.max(0, (56 - Math.min(56, tw)) / 2);
-      ctx.fillStyle = t === 0 ? COLORS.sel : COLORS.header;
-      drawText(ctx, tx, 0, tabs[t], t === 0 ? COLORS.sel : "#cbd8f2", false);
+      drawText(ctx, tx, 0, tabs[t],
+               active ? COLORS.tabActiveText : COLORS.headerText, false);
     }
 
     var rows = layout(names);
-    var visible = Math.min(rows.length, 9);
+    var visible = Math.min(rows.length, 9); // 固件 VISIBLE_GAMES = 9（LINE_H=13）
     for (var r = 0; r < visible; r++) {
       var y = LIST_Y + r * LINE_H;
       var sel = r === 0;
       if (sel) { ctx.fillStyle = COLORS.bar; ctx.fillRect(0, y, SCREEN_W, LINE_H); }
-      ctx.fillStyle = sel ? COLORS.sel : COLORS.ink;
-      drawText(ctx, NAME_X0, y, rows[r].num, ctx.fillStyle, false);
+      // 高亮行用镂空深色字（固件 LVL_SEL = punch-out），普通行深蓝字。
+      var ink = sel ? COLORS.sel : COLORS.ink;
+      drawText(ctx, NAME_X0, y, rows[r].num, ink, false);
       var nx = NAME_X0 + textWidth(rows[r].num);
-      drawText(ctx, nx, y, rows[r].name, ctx.fillStyle, true);
+      drawText(ctx, nx, y, rows[r].name, ink, true);
     }
 
-    // 底部信息
-    ctx.fillStyle = COLORS.footer;
-    drawText(ctx, 6, 132, "Y4/Y2 Page", COLORS.footer, false);
-    var cnt = "B Back";
-    drawText(ctx, 220 - textWidth(cnt), 132, cnt, COLORS.footer, false);
+    // 底部：与固件 draw_footer 一致 —— ROM:<容量> SAV:<存档> <标志>，右侧 01/NN。
+    var total = Math.min(names.length, 63);
+    var romLbl = romSizeLabel(opts.cart);
+    var savLbl = saveLabel(opts);
+    var flag = opts.igr === false ? " 16B" : " IGR";
+    var foot = "ROM:" + romLbl + " SAV:" + savLbl + flag;
+    drawText(ctx, 4, FOOTER_Y, foot, COLORS.footer, false);
+    var cnt = indexLabel(0).slice(0, 2) + "/" + (total < 10 ? "0" : "") + total;
+    drawText(ctx, 220 - textWidth(cnt), FOOTER_Y, cnt, COLORS.footer, false);
 
     ctx.restore();
     return rows;
+  }
+
+  function romSizeLabel(cart) {
+    return ({ 8: "1MB", 32: "4MB", 64: "8MB", 128: "16MB" })[cart] || "1MB";
+  }
+
+  function saveLabel(opts) {
+    var kb = opts.saveTotalKb;
+    if (!kb) return "NONE";
+    var labels = [[32, "32K"], [64, "64K"], [128, "128K"], [256, "256K"], [512, "512K"]];
+    for (var i = 0; i < labels.length; i++) {
+      if (kb <= labels[i][0]) return labels[i][1];
+    }
+    return "512K";
   }
 
   return {

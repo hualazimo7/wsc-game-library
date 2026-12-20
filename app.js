@@ -1166,7 +1166,14 @@
       return;
     }
     var names = state.selection.map(function (it) { return it.name; });
-    var rows = window.WSCPreview.drawMenu($("previewCanvas"), names, { scale: 3 });
+    var est = L.estimate(state.selection, state.cart, state.lang);
+    var rows = window.WSCPreview.drawMenu($("previewCanvas"), names, {
+      scale: 3,
+      lang: state.lang,
+      cart: state.cart,
+      saveTotalKb: est.save_total_kb,
+      igr: true
+    });
     // 列表：显示实际名字 + 是否被截断
     var list = rows.map(function (r, i) {
       var cut = r.full !== r.name;

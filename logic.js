@@ -341,6 +341,59 @@
     return vs[0] || null;
   }
 
+  /* ---------------- 自定义 ROM（客户自行上传，不在内置数据库） ----------------
+     存档字节判定与 scripts/scan_roms.py 的 SAVE_TYPE 表一致：raw[-5]。
+     自定义 ROM 无法用 vcode（选单码）表达，只能通过交接文件内嵌 base64 传输。 */
+  var CUSTOM_SAVE_TYPES = {
+    0x00: ["NONE", 0], 0x01: ["SRAM", 32], 0x02: ["SRAM", 32],
+    0x03: ["SRAM", 128], 0x04: ["SRAM", 256], 0x05: ["SRAM", 512],
+    0x10: ["EEPROM", 1], 0x20: ["EEPROM", 2], 0x50: ["EEPROM", 1]
+  };
+
+  function detectSaveFromBytes(u8) {
+    if (!u8 || u8.length < 16) return { kind: "NONE", kb: 0, byte: 0, known: false };
+    var sb = u8[u8.length - 5];
+    var hit = CUSTOM_SAVE_TYPES[sb];
+    return hit
+      ? { kind: hit[0], kb: hit[1], byte: sb, known: true }
+      : { kind: "UNKNOWN", kb: 0, byte: sb, known: false };
+  }
+
+  function isCustom(it) { return !!(it && it.custom === true); }
+
+  function makeCustomSelectionItem(opts) {
+    opts = opts || {};
+    var size = Math.max(1, num(opts.size, 0));
+    var slots = Math.max(1, nextPow2RomSize(size) / (512 * 1024));
+    var fileName = String(opts.file || "custom.ws");
+    var base = String(opts.menuName || "").trim() || fileName.replace(/\.(ws|wsc)$/i, "");
+    var name = uniqueMenuName(base, opts.existingNames);
+    var save = opts.save || {};
+    var kind = String(save.kind || "NONE");
+    var kb = num(save.kb, 0);
+    return {
+      custom: true,
+      master_id: "",
+      system: String(opts.system || "WS").toUpperCase() === "WSC" ? "WSC" : "WS",
+      cn_name: base,
+      en_title: base,
+      variant_label: isEn(opts.lang) ? "Your ROM" : "自有 ROM",
+      vcode: "",
+      sha1: String(opts.sha1 || ""),
+      file: fileName,
+      rel: "",
+      path: "",
+      name: name,
+      patch: null,
+      rom_slots: slots,
+      size_kb: Math.floor(size / 1024),
+      save_kind: kind,
+      save_kb: kb,
+      rom_b64: String(opts.romB64 || ""),
+      save_byte: num(save.byte, 0)
+    };
+  }
+
   function uniqueMenuName(baseTitle, existingNames) {
     var base = String(baseTitle || "").trim();
     var name = truncateUtf8(base, 31).replace(/\s+$/, "");
@@ -397,7 +450,7 @@
     cart = parseInt(cart, 10);
     var est = estimate(selection, cart);
     var items = selection.map(function (it, i) {
-      return {
+      var row = {
         order: i + 1,
         master_id: it.master_id,
         system: it.system,
@@ -415,6 +468,12 @@
         save_kind: it.save_kind,
         save_kb: it.save_kb
       };
+      if (isCustom(it)) {
+        row.custom = true;
+        row.rom_b64 = it.rom_b64 || "";
+        row.save_byte = num(it.save_byte, 0);
+      }
+      return row;
     });
     return {
       format: HANDOFF_FORMAT,
@@ -467,6 +526,9 @@
     var payload = "";
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
+      if (isCustom(it)) throw new Error(isEn(lang)
+        ? "Your own uploaded ROMs cannot be encoded as a selection code — please generate a handoff file instead."
+        : "自行上传的自定义 ROM 无法生成选单码，请改用「生成交接文件」发送。");
       var vc = String(it.vcode || "").toUpperCase();
       if (!vc && masterIndex) {
         var m = masterIndex[it.master_id];
@@ -599,6 +661,10 @@
     formatRomSize: formatRomSize,
     defaultVariant: defaultVariant,
     makeSelectionItem: makeSelectionItem,
+    CUSTOM_SAVE_TYPES: CUSTOM_SAVE_TYPES,
+    detectSaveFromBytes: detectSaveFromBytes,
+    isCustom: isCustom,
+    makeCustomSelectionItem: makeCustomSelectionItem,
     uniqueMenuName: uniqueMenuName,
     variantLabel: variantLabel,
     filterLabel: filterLabel,

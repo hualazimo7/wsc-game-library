@@ -149,7 +149,42 @@
       codeReadyTitle: "选单码已生成",
       codeCopiedBody: "选单码已复制到剪贴板，直接粘贴到聊天发给作者即可（纯文本，无需传文件）。",
       codeReadyBody: "请全选下方选单码复制后发给作者：",
-      codeModalDetail: "共 {n} 款游戏 · {cart}<br>作者在合卡工具点击「导入选单数据…」粘贴选单码即可导入。"
+      codeModalDetail: "共 {n} 款游戏 · {cart}<br>作者在合卡工具点击「导入选单数据…」粘贴选单码即可导入。",
+      /* 自有 ROM + 自定义菜单名 */
+      uploadRomBtn: "上传自有 ROM",
+      uploadTitle: "上传自有 ROM",
+      uploadHint: "从本机选一个 .ws / .wsc 文件加入选单。存档格式已自动识别，可手动修改；实机菜单名可自行填写（中英文均可）。",
+      uploadEmail: "含自有 ROM 的交接文件请发送至：<b>hualazimo7@gmail.com</b>",
+      uploadFileLabel: "ROM 文件",
+      uploadNameLabel: "实机菜单显示名",
+      uploadNamePh: "输入游戏名（中英文均可，最多 31 字节）",
+      uploadSaveLabel: "存档格式",
+      uploadDetected: "自动识别：{kind} {kb}KB（存档头字节 0x{byte}）",
+      uploadUnknown: "无法识别存档类型（头字节 0x{byte}），请手动选择",
+      uploadAdd: "加入选单",
+      uploadBadFile: "请选择 .ws 或 .wsc 文件",
+      uploadNoFile: "请先选择 ROM 文件",
+      uploadTooBig: "单个 ROM 超过 16MB，只有 128MB 卡型能容纳",
+      uploadOk: "已加入选单：{name}",
+      uploadReadFail: "读取文件失败：{err}",
+      customRomTag: "自有 ROM",
+      saveOptNone: "无存档",
+      saveOptSram32: "SRAM 32KB",
+      saveOptSram128: "SRAM 128KB",
+      saveOptSram256: "SRAM 256KB",
+      saveOptSram512: "SRAM 512KB",
+      saveOptEeprom: "EEPROM（无补丁，合卡内无法存档）",
+      editNameTitle: "修改实机菜单显示名",
+      editNameBody: "输入游戏名，中英文均可。实机菜单最多显示 <b>31 字节</b>，超出会自动截断。",
+      editNamePh: "游戏名（中英文均可）",
+      editNameTooLong: "名称超过 31 字节，已自动截断",
+      editNameOk: "已改名为：{name}",
+      editNameHint: "提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。",
+      exportMailBtn: "打开邮件发送",
+      exportCustomHint: "选单含自有 ROM：ROM 数据已内嵌到交接文件，请把文件发送至 <b>hualazimo7@gmail.com</b>。",
+      customNoCodeTitle: "无法生成选单码",
+      customNoCodeBody: "选单含自有 ROM，无法生成选单码。请改用「生成交接文件」，把文件发给作者。",
+      footerCustom: "自有 ROM 可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。"
     },
     en: {
       docTitle: "WSC Game Library · Online Picker & Capacity Planner",
@@ -265,7 +300,42 @@
       codeReadyTitle: "Selection code ready",
       codeCopiedBody: "Selection code copied to the clipboard — paste it into chat and send it to the author (plain text, no file needed).",
       codeReadyBody: "Select and copy the code below and send it to the author:",
-      codeModalDetail: "{n} games · {cart}<br>The author pastes it into “Import selection data…” in the multicart tool."
+      codeModalDetail: "{n} games · {cart}<br>The author pastes it into “Import selection data…” in the multicart tool.",
+      /* own ROMs + custom menu names */
+      uploadRomBtn: "Upload my ROM",
+      uploadTitle: "Upload your own ROM",
+      uploadHint: "Pick a .ws / .wsc file from your computer to add it to the selection. The save format is auto-detected (you can change it), and you can set the menu name shown on the console (Chinese or English).",
+      uploadEmail: "Send handoff files containing your own ROMs to: <b>hualazimo7@gmail.com</b>",
+      uploadFileLabel: "ROM file",
+      uploadNameLabel: "Menu name (shown on console)",
+      uploadNamePh: "Enter a game name (Chinese or English, max 31 bytes)",
+      uploadSaveLabel: "Save format",
+      uploadDetected: "Auto-detected: {kind} {kb}KB (save header byte 0x{byte})",
+      uploadUnknown: "Could not detect save type (header byte 0x{byte}); please choose manually",
+      uploadAdd: "Add to selection",
+      uploadBadFile: "Please choose a .ws or .wsc file",
+      uploadNoFile: "Please select a ROM file first",
+      uploadTooBig: "A single ROM over 16MB only fits the 128MB cartridge",
+      uploadOk: "Added to selection: {name}",
+      uploadReadFail: "Failed to read file: {err}",
+      customRomTag: "Your ROM",
+      saveOptNone: "No save",
+      saveOptSram32: "SRAM 32KB",
+      saveOptSram128: "SRAM 128KB",
+      saveOptSram256: "SRAM 256KB",
+      saveOptSram512: "SRAM 512KB",
+      saveOptEeprom: "EEPROM (no patch; cannot save on a multicart)",
+      editNameTitle: "Edit menu name",
+      editNameBody: "Enter a game name in Chinese or English. The console menu shows at most <b>31 bytes</b> (UTF-8); longer names are truncated automatically.",
+      editNamePh: "Game name (Chinese or English)",
+      editNameTooLong: "Name exceeded 31 bytes and was truncated",
+      editNameOk: "Renamed to: {name}",
+      editNameHint: "Tip: double-click a name in the selection to set the menu name shown on the console (Chinese or English).",
+      exportMailBtn: "Open email to send",
+      exportCustomHint: "Selection contains your own ROMs: ROM data is embedded in the handoff file. Send it to <b>hualazimo7@gmail.com</b>.",
+      customNoCodeTitle: "Cannot generate selection code",
+      customNoCodeBody: "The selection contains your own ROMs, which cannot be encoded as a selection code. Please use “Generate handoff file” instead and send the file to the author.",
+      footerCustom: "Upload your own ROMs with “Upload my ROM”; the handoff file embeds the ROM data — send it to <b>hualazimo7@gmail.com</b>."
     }
   };
 
@@ -365,6 +435,174 @@
     }, 1500);
   }
 
+  /* ------------------------------------------------------------ 自有 ROM / 自定义菜单名 */
+  var AUTHOR_EMAIL = "hualazimo7@gmail.com";
+
+  function bytesToBase64(u8) {
+    var CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    var out = "";
+    for (var i = 0; i < u8.length; i += 3) {
+      var b0 = u8[i], b1 = i + 1 < u8.length ? u8[i + 1] : 0, b2 = i + 2 < u8.length ? u8[i + 2] : 0;
+      out += CH.charAt(b0 >> 2);
+      out += CH.charAt(((b0 & 3) << 4) | (b1 >> 4));
+      out += (i + 1 < u8.length) ? CH.charAt(((b1 & 15) << 2) | (b2 >> 6)) : "=";
+      out += (i + 2 < u8.length) ? CH.charAt(b2 & 63) : "=";
+    }
+    return out;
+  }
+
+  function sha1Hex(u8) {
+    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) return Promise.resolve("");
+    return crypto.subtle.digest("SHA-1", u8).then(function (buf) {
+      var v = new Uint8Array(buf), s = "";
+      for (var i = 0; i < v.length; i++) s += ("0" + v[i].toString(16)).slice(-2);
+      return s;
+    }).catch(function () { return ""; });
+  }
+
+  function saveOptionsHtml(selected) {
+    var opts = [
+      ["NONE", T("saveOptNone")],
+      ["SRAM:32", T("saveOptSram32")],
+      ["SRAM:128", T("saveOptSram128")],
+      ["SRAM:256", T("saveOptSram256")],
+      ["SRAM:512", T("saveOptSram512")],
+      ["EEPROM", T("saveOptEeprom")]
+    ];
+    return opts.map(function (o) {
+      return '<option value="' + o[0] + '"' + (o[0] === selected ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+    }).join("");
+  }
+
+  function parseSaveSelect(value) {
+    if (value === "EEPROM") return { kind: "EEPROM", kb: 1 };
+    if (value.indexOf("SRAM:") === 0) return { kind: "SRAM", kb: parseInt(value.slice(5), 10) || 32 };
+    return { kind: "NONE", kb: 0 };
+  }
+
+  function saveSelectValue(save) {
+    if (!save) return "NONE";
+    if (save.kind === "SRAM") return "SRAM:" + (save.kb || 32);
+    if (save.kind === "EEPROM") return "EEPROM";
+    return "NONE";
+  }
+
+  function uploadOwnRom() {
+    if (state.selection.length >= L.MAX_GAMES) {
+      showModal({ tone: "error", title: T("modalFullTitle"), html: "<p>" + T("modalFullBody", { max: L.MAX_GAMES }) + "</p>", okText: T("gotIt") });
+      return;
+    }
+    showModal({
+      title: T("uploadTitle"),
+      html:
+        '<p class="up-hint">' + T("uploadHint") + "</p>" +
+        '<div class="up-field"><label>' + T("uploadFileLabel") + '</label><input type="file" id="upFile" accept=".ws,.wsc"></div>' +
+        '<div class="up-field"><label>' + T("uploadNameLabel") + '</label><input type="text" id="upName" maxlength="120" placeholder="' + esc(T("uploadNamePh")) + '"><span class="byte-count" id="upNameBytes"></span></div>' +
+        '<div class="up-field"><label>' + T("uploadSaveLabel") + '</label><select id="upSave"></select><div class="up-detect" id="upDetect"></div></div>' +
+        '<div class="up-email">' + T("uploadEmail") + "</div>",
+      okText: T("uploadAdd"), cancelText: T("cancel")
+    }).then(function (ok) {
+      if (!ok) return;
+      commitUpload();
+    });
+    // wire up fields after modal is in DOM
+    var fileEl = $("upFile"), nameEl = $("upName"), saveEl = $("upSave"), detEl = $("upDetect"), cntEl = $("upNameBytes");
+    if (!fileEl) return;
+    var pending = null; // {u8, save, fileName}
+    saveEl.innerHTML = saveOptionsHtml("NONE");
+    function updateNameCount() {
+      if (!cntEl) return;
+      var n = L.utf8Len(nameEl.value);
+      cntEl.textContent = n + " / 31 bytes";
+      cntEl.classList.toggle("over", n > 31);
+    }
+    nameEl.addEventListener("input", updateNameCount);
+    updateNameCount();
+    fileEl.addEventListener("change", function () {
+      var f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      if (!/\.(ws|wsc)$/i.test(f.name)) {
+        toast(T("uploadBadFile"));
+        fileEl.value = "";
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var u8 = new Uint8Array(reader.result);
+        var det = L.detectSaveFromBytes(u8);
+        var save = det.known ? { kind: det.kind, kb: det.kb, byte: det.byte } : { kind: "NONE", kb: 0, byte: det.byte };
+        pending = { u8: u8, save: save, fileName: f.name };
+        if (!nameEl.value) nameEl.value = f.name.replace(/\.(ws|wsc)$/i, "");
+        updateNameCount();
+        saveEl.value = saveSelectValue(save);
+        if (detEl) detEl.textContent = det.known
+          ? T("uploadDetected", { kind: det.kind, kb: det.kb, byte: det.byte.toString(16).toUpperCase().padStart(2, "0") })
+          : T("uploadUnknown", { byte: det.byte.toString(16).toUpperCase().padStart(2, "0") });
+      };
+      reader.onerror = function () { toast(T("uploadReadFail", { err: "FileReader" })); };
+      reader.readAsArrayBuffer(f);
+    });
+    function commitUpload() {
+      if (!pending) { toast(T("uploadNoFile")); return; }
+      var u8 = pending.u8;
+      if (L.nextPow2RomSize(u8.length) > 16 * 1024 * 1024) {
+        showModal({ tone: "error", title: T("modalCapacityTitle"), html: "<p>" + T("uploadTooBig") + "</p>", okText: T("gotIt") });
+        return;
+      }
+      var save = parseSaveSelect(saveEl.value);
+      var rawName = nameEl.value.trim() || pending.fileName.replace(/\.(ws|wsc)$/i, "");
+      var name = L.truncateUtf8(rawName, 31).replace(/\s+$/, "");
+      var isWsc = /wsc$/i.test(pending.fileName) || (u8.length >= 9 && (u8[u8.length - 9] & 1));
+      sha1Hex(u8).then(function (sha1) {
+        var item = L.makeCustomSelectionItem({
+          size: u8.length,
+          file: pending.fileName,
+          menuName: name,
+          existingNames: state.selection.map(function (x) { return x.name; }),
+          lang: state.lang,
+          system: isWsc ? "WSC" : "WS",
+          sha1: sha1,
+          save: save,
+          romB64: bytesToBase64(u8)
+        });
+        item.nameCustom = true;
+        state.selection.push(item);
+        renderCart();
+        persist();
+        toast(T("uploadOk", { name: item.name }));
+      });
+    }
+  }
+
+  function editMenuName(idx) {
+    var it = state.selection[idx];
+    if (!it) return;
+    showModal({
+      title: T("editNameTitle"),
+      html: '<p>' + T("editNameBody") + "</p>" +
+        '<div class="up-field"><input type="text" id="edName" maxlength="160" value="' + esc(it.name) + '" placeholder="' + esc(T("editNamePh")) + '"><span class="byte-count" id="edNameBytes"></span></div>',
+      okText: T("ok"), cancelText: T("cancel")
+    }).then(function (ok) {
+      if (!ok) return;
+      var raw = ($("edName") && $("edName").value || "").trim();
+      if (!raw) return;
+      var truncated = L.utf8Len(raw) > 31;
+      var name = L.truncateUtf8(raw, 31).replace(/\s+$/, "") || it.name;
+      var others = state.selection.filter(function (_, i) { return i !== idx; }).map(function (x) { return x.name; });
+      it.name = L.uniqueMenuName(name, others);
+      it.nameCustom = true;
+      renderCart();
+      persist();
+      toast((truncated ? T("editNameTooLong") + " " : "") + T("editNameOk", { name: it.name }));
+    });
+    var ed = $("edName"), cnt = $("edNameBytes");
+    if (ed && cnt) {
+      function upd() { var n = L.utf8Len(ed.value); cnt.textContent = n + " / 31 bytes"; cnt.classList.toggle("over", n > 31); }
+      ed.addEventListener("input", upd);
+      setTimeout(function () { upd(); ed.focus(); ed.select(); }, 30);
+    }
+  }
+
   /* ------------------------------------------------------------ language */
   function renderFilterOptions() {
     var filter = $("filterSelect");
@@ -413,7 +651,8 @@
     var used = [];
     state.selection.forEach(function (it) {
       var m = state.byId[it.master_id];
-      if (!m) return;
+      if (!m) { if (it.name) used.push(it.name); return; }
+      if (it.nameCustom) { used.push(it.name); return; } // 用户已自定义的名字，切语言不覆盖
       var base = isEn() ? (m.en_title || m.cn_name) : (m.cn_name || m.en_title);
       it.name = L.uniqueMenuName(base, used);
       used.push(it.name);
@@ -443,13 +682,20 @@
   }
 
   /* ------------------------------------------------------------ persistence */
+  function itemKey(it) { return (it.master_id || "") + "|" + (it.sha1 || "") + "|" + (it.file || ""); }
+
   function persist() {
     try {
+      var names = {};
+      state.selection.forEach(function (it) { names[itemKey(it)] = it.name; });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         cart: state.cart,
-        items: state.selection.map(function (it) {
+        // 自有 ROM 的二进制无法放进 localStorage，仅持久化内置库条目；
+        // 自定义菜单名单独存 names，内置库条目刷新后仍保留用户改名。
+        items: state.selection.filter(function (it) { return !L.isCustom(it); }).map(function (it) {
           return { master_id: it.master_id, sha1: it.sha1, name: it.name };
-        })
+        }),
+        names: names
       }));
     } catch (e) { /* storage unavailable: ignore */ }
   }
@@ -471,6 +717,8 @@
         var v = (m.variants || []).filter(function (vv) { return vv.sha1 === x.sha1; })[0];
         if (!v) return;
         var it = L.makeSelectionItem(m, v, null, names, state.lang);
+        var savedName = obj.names && obj.names[itemKey(it)];
+        if (savedName) { it.name = L.uniqueMenuName(savedName, names); it.nameCustom = true; }
         state.selection.push(it);
         names.push(it.name);
       });
@@ -645,10 +893,12 @@
         var m = state.byId[it.master_id];
         var v = variantOfItem(it);
         var vlabel = v ? L.variantLabel(m, v, state.lang) : (it.variant_label || "");
+        if (L.isCustom(it)) vlabel = (vlabel ? vlabel + " · " : "") + T("customRomTag");
+        var tag = L.isCustom(it) ? ' <span class="custom-tag">' + esc(T("customRomTag")) + "</span>" : "";
         return '<tr data-idx="' + i + '">' +
           '<td><input type="checkbox" class="sel-check" data-idx="' + i + '" aria-label="' + esc(T("selRemoveAria", { name: it.name })) + '"></td>' +
           '<td>' + (i + 1) + "</td>" +
-          '<td class="sel-name" title="' + esc(T("selTitle", { name: it.name, label: vlabel })) + '">' + esc(it.name) + "</td>" +
+          '<td class="sel-name edit-name" data-idx="' + i + '" title="' + esc(T("selTitle", { name: it.name, label: vlabel })) + '">' + esc(it.name) + tag + "</td>" +
           "<td>" + esc(vlabel) + "</td>" +
           "<td>" + esc(rom) + "</td>" +
           "<td>" + esc(save) + "</td>" +
@@ -793,6 +1043,11 @@
     var fname = T("handoffFile", { cart: state.cart, n: state.selection.length });
     var text = JSON.stringify(data, null, 1);
     downloadText(fname, text);
+    var hasCustom = state.selection.some(function (it) { return L.isCustom(it); });
+    var extra = hasCustom
+      ? '<p class="export-custom"><b>' + T("customRomTag") + '：</b>' + T("exportCustomHint") + "</p>" +
+        '<a class="btn small" href="mailto:' + esc(AUTHOR_EMAIL) + '?subject=' + encodeURIComponent("WSC 选单交接文件") + '&body=' + encodeURIComponent("附件为 WSC 合卡选单交接文件（" + fname + "），请查收。") + '">' + esc(T("exportMailBtn")) + "</a>"
+      : '<p style="margin-top:10px">' + T("exportSendHint") + "</p>";
     showModal({
       tone: "success",
       title: T("exportTitle"),
@@ -801,8 +1056,7 @@
           n: state.selection.length, cart: esc(L.CART_LABELS[state.cart]),
           rom: round2(est.rom_used_kb / 1024), total: round2(est.rom_total_kb / 1024),
           save: est.save_used_kb, stotal: est.save_total_kb
-        }) + "</div>" +
-        '<p style="margin-top:10px">' + T("exportSendHint") + "</p>",
+        }) + "</div>" + extra,
       okText: T("okay")
     });
     toast(T("toastExported", { fname: fname }));
@@ -839,6 +1093,10 @@
   function copySelectionCode() {
     if (!state.selection.length) {
       showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyCodeBody") + "</p>", okText: T("gotIt") });
+      return;
+    }
+    if (state.selection.some(function (it) { return L.isCustom(it); })) {
+      showModal({ tone: "error", title: T("customNoCodeTitle"), html: "<p>" + T("customNoCodeBody") + "</p>", okText: T("gotIt") });
       return;
     }
     var cart = state.cart;
@@ -963,10 +1221,18 @@
     });
     $("addCurrentBtn").addEventListener("click", addCurrentToSelection);
     $("addCheckedBtn").addEventListener("click", addCheckedToSelection);
+    $("uploadRomBtn").addEventListener("click", uploadOwnRom);
     $("exportBtn").addEventListener("click", exportHandoff);
     $("codeBtn").addEventListener("click", copySelectionCode);
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
+    // 双击选单名称 -> 自定义实机菜单显示名（中英文均可，31 字节上限）
+    $("selTbody").addEventListener("dblclick", function (e) {
+      var cell = e.target.closest ? e.target.closest("td.edit-name") : null;
+      if (!cell) return;
+      e.preventDefault();
+      editMenuName(parseInt(cell.getAttribute("data-idx"), 10));
+    });
   }
 
   function init() {

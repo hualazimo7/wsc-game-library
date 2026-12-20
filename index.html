@@ -47,6 +47,7 @@
         <select id="filterSelect" class="filter-select" aria-label="分类筛选" data-i18n-aria="filterAria"></select>
         <div class="toolbar-right">
           <span class="counter" id="listCounter"></span>
+          <button class="btn small" id="uploadRomBtn" type="button" data-i18n="uploadRomBtn" data-i18n-title="uploadRomBtn">上传自有 ROM</button>
           <button class="btn small" id="addCheckedBtn" type="button" disabled>加入勾选（0）</button>
         </div>
       </div>
@@ -142,6 +143,7 @@
           <button class="btn" id="exportBtn" type="button" disabled data-i18n="exportBtn">生成交接文件</button>
           <button class="btn small" id="removeSelBtn" type="button" disabled data-i18n="removeSelBtn">移出选中</button>
           <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled data-i18n="clearSelBtn">清空选单</button>
+          <div class="edit-hint" data-i18n-html="editNameHint">提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。</div>
           <div class="export-hint" data-i18n-html="exportHint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
         </div>
       </div>
@@ -151,6 +153,7 @@
   <footer class="foot" data-i18n-html="footer">
     WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
     选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。
+    <span data-i18n-html="footerCustom">自有 ROM 可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。</span>
   </footer>
 
   <div class="modal-backdrop" id="modalBackdrop" hidden>

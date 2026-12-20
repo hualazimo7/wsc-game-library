@@ -325,6 +325,7 @@
       box.innerHTML = "";
     }
     $("exportBtn").disabled = state.selection.length === 0;
+    $("codeBtn").disabled = state.selection.length === 0;
     $("removeSelBtn").disabled = state.selection.length === 0;
     $("clearSelBtn").disabled = state.selection.length === 0;
   }
@@ -453,6 +454,77 @@
     toast("已生成并下载：" + fname);
   }
 
+  /* ------------------------------------------------------------ 文本选单码（无需传文件） */
+  function copyPlainText(text) {
+    return new Promise(function (resolve) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { resolve(legacyCopy(text)); });
+        return;
+      }
+      resolve(legacyCopy(text));
+    });
+  }
+
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+
+  function copySelectionCode() {
+    if (!state.selection.length) {
+      showModal({ title: "选单为空", html: "<p>请先把游戏加入选单，再复制选单码。</p>", okText: "知道了" });
+      return;
+    }
+    var cart = state.cart;
+    var est = L.estimate(state.selection, cart);
+    if (!est.ok) {
+      showModal({
+        tone: "error",
+        title: "容量不足",
+        html: "<p>当前选单超出「" + esc(L.CART_LABELS[cart]) + "」的容量，无法生成选单码：</p>" +
+          '<div class="err-list">' + est.errors.map(function (e) { return "• " + esc(e); }).join("<br>") + "</div>" +
+          '<p style="margin-top:8px">请移出部分游戏、改用更大容量的卡型，或减少存档占用后再生成。</p>',
+        okText: "知道了"
+      });
+      return;
+    }
+    var code;
+    try {
+      code = L.encodeSelectionCode(state.selection, cart, state.byId);
+    } catch (e) {
+      showModal({ tone: "error", title: "无法生成选单码", html: "<p>" + esc((e && e.message) || String(e)) + "</p>", okText: "知道了" });
+      return;
+    }
+    copyPlainText(code).then(function (ok) {
+      showModal({
+        tone: "success",
+        title: ok ? "选单码已复制" : "选单码已生成",
+        html: "<p>" + (ok ? "选单码已复制到剪贴板，直接粘贴到聊天发给作者即可（纯文本，无需传文件）。"
+                          : "请全选下方选单码复制后发给作者：") + "</p>" +
+          '<textarea class="code-box" id="codeBox" readonly rows="4" spellcheck="false">' + esc(code) + "</textarea>" +
+          '<div class="detail-list">共 ' + state.selection.length + " 款游戏 · " + esc(L.CART_LABELS[cart]) +
+          "<br>作者在合卡工具点击「导入选单数据…」粘贴选单码即可导入。</div>",
+        okText: "好的"
+      });
+      setTimeout(function () {
+        var box = document.getElementById("codeBox");
+        if (box) { try { box.focus(); box.select(); } catch (e) { /* ignore */ } }
+      }, 60);
+    });
+  }
+
   /* ------------------------------------------------------------ init & events */
   function buildStaticUI() {
     var filter = $("filterSelect");
@@ -542,6 +614,7 @@
     $("addCurrentBtn").addEventListener("click", addCurrentToSelection);
     $("addCheckedBtn").addEventListener("click", addCheckedToSelection);
     $("exportBtn").addEventListener("click", exportHandoff);
+    $("codeBtn").addEventListener("click", copySelectionCode);
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
   }

@@ -263,6 +263,7 @@
       cn_name: master.cn_name,
       en_title: master.en_title,
       variant_label: variant.label,
+      vcode: variant.vcode || "",
       sha1: variant.sha1,
       file: variant.file || "",
       rel: variant.rel || "",
@@ -321,6 +322,54 @@
       },
       items: items
     };
+  }
+
+  /* ---------------- 文本选单码 WSC1（与 src/selection_code.py 对偶） ---------------- */
+  var CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  var CODE_PREFIX = "WSC1";
+
+  function codeIndexToStr(value, width) {
+    var out = "";
+    for (var i = 0; i < width; i++) {
+      out = CODE_ALPHABET.charAt(value % 32) + out;
+      value = Math.floor(value / 32);
+    }
+    return out;
+  }
+
+  function crc32Ascii(text) {
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < text.length; i++) {
+      crc ^= text.charCodeAt(i);
+      for (var k = 0; k < 8; k++) {
+        crc = (crc & 1) ? ((crc >>> 1) ^ 0xEDB88320) : (crc >>> 1);
+      }
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function encodeSelectionCode(selection, cart, masterIndex) {
+    var list = selection || [];
+    if (!list.length) throw new Error("选单为空，无法生成选单码");
+    cart = parseInt(cart, 10);
+    if (CART_OPTIONS.indexOf(cart) < 0) throw new Error("卡型无法识别，无法生成选单码");
+    var payload = "";
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var vc = String(it.vcode || "").toUpperCase();
+      if (!vc && masterIndex) {
+        var m = masterIndex[it.master_id];
+        var vs = (m && m.variants) || [];
+        for (var j = 0; j < vs.length; j++) {
+          if (vs[j].sha1 === it.sha1 && vs[j].vcode) { vc = String(vs[j].vcode).toUpperCase(); break; }
+        }
+      }
+      if (!vc) throw new Error("游戏「" + (it.name || it.cn_name || "?") + "」缺少版本代码（请刷新页面更新数据）");
+      payload += vc;
+    }
+    var body = "1-" + cart + "-" + payload;
+    var check = codeIndexToStr(crc32Ascii(body) & 0xFFFFF, 4);
+    return CODE_PREFIX + "-" + cart + "-" + payload + "-" + check;
   }
 
   /* ---------------- filtering / sorting ---------------- */
@@ -440,6 +489,7 @@
     makeSelectionItem: makeSelectionItem,
     localIso: localIso,
     buildHandoff: buildHandoff,
+    encodeSelectionCode: encodeSelectionCode,
     matchesFilter: matchesFilter,
     filterMasters: filterMasters,
     cnNameLetter: cnNameLetter,

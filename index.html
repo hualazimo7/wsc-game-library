@@ -21,7 +21,7 @@
         <span class="step-arrow">→</span>
         <span class="step-chip"><i>2</i>选择卡带规格看容量预估</span>
         <span class="step-arrow">→</span>
-        <span class="step-chip"><i>3</i>生成交接文件发给作者</span>
+        <span class="step-chip"><i>3</i>发送交接文件或选单码给作者</span>
       </div>
     </div>
   </header>
@@ -133,9 +133,10 @@
         </div>
         <div class="sel-actions">
           <button class="btn primary" id="exportBtn" type="button" disabled>生成交接文件</button>
+          <button class="btn" id="codeBtn" type="button" disabled>复制选单码</button>
           <button class="btn small" id="removeSelBtn" type="button" disabled>移出选中</button>
           <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled>清空选单</button>
-          <div class="export-hint">生成 <b>.wscsel</b> 交接文件并下载，发给作者即可制作合卡。</div>
+          <div class="export-hint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
         </div>
       </div>
     </section>
@@ -143,7 +144,7 @@
 
   <footer class="foot">
     WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
-    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，发送给作者即可制作合卡；选单最多 63 款。
+    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。
   </footer>
 
   <div class="modal-backdrop" id="modalBackdrop" hidden>

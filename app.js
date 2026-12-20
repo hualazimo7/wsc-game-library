@@ -193,7 +193,20 @@
       exportCustomHint: "选单含自有 ROM：ROM 数据已内嵌到交接文件，请把文件发送至 <b>hualazimo7@gmail.com</b>。",
       customNoCodeTitle: "无法生成选单码",
       customNoCodeBody: "选单含自有 ROM，无法生成选单码。请改用「生成交接文件」，把文件发给作者。",
-      footerCustom: "自有 ROM（SRAM 存档或无存档）可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。"
+      footerCustom: "自有 ROM（SRAM 存档或无存档）可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。",
+      /* 实机预览与改名说明 */
+      guideAria: "实机预览与改名说明",
+      guideTitle: "实机菜单预览与改名说明",
+      guideSub: "你填的菜单名在掌机上的实际样子",
+      guideTabAria: "菜单语言切换",
+      guideImgAlt: "实机菜单预览图",
+      guideShotNote: "图为模拟器中的实机菜单效果：序号 + 游戏名，超宽名字会按屏幕宽度自动截断。",
+      howNameTitle: "如何修改实机菜单显示的文件名",
+      howName1: "在上方<b>选单列表</b>里，<b>双击</b>你想要修改的游戏名称（自有 ROM 也可在上传时直接填写）。",
+      howName2: "在弹出的输入框里填写名字，<b>中文、英文都可以</b>，确认后选单和交接文件会同步更新。",
+      howName3: "名字受实机限制：最多 <b>31 字节</b>（中文约 10 字）且不超过屏幕一行约 <b>200px</b> 宽度；超长会自动按字节/像素截断，不会显示不全。",
+      howName4: "改好后重新点「生成交接文件」发给作者，作者导入后掌机菜单就显示你改的名字。",
+      guideTip: "提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。"
     },
     en: {
       docTitle: "WSC Game Library · Online Picker & Capacity Planner",
@@ -353,7 +366,19 @@
       exportCustomHint: "Selection contains your own ROMs: ROM data is embedded in the handoff file. Send it to <b>hualazimo7@gmail.com</b>.",
       customNoCodeTitle: "Cannot generate selection code",
       customNoCodeBody: "The selection contains your own ROMs, which cannot be encoded as a selection code. Please use “Generate handoff file” instead and send the file to the author.",
-      footerCustom: "Upload your own ROMs (SRAM saves or no-save) with “Upload my ROM”; the handoff file embeds the ROM data — send it to <b>hualazimo7@gmail.com</b>."
+      footerCustom: "Upload your own ROMs (SRAM saves or no-save) with “Upload my ROM”; the handoff file embeds the ROM data — send it to <b>hualazimo7@gmail.com</b>.",
+      guideAria: "Console menu preview and rename guide",
+      guideTitle: "Console menu preview & rename guide",
+      guideSub: "How the names you enter actually look on the handheld",
+      guideTabAria: "Menu language switch",
+      guideImgAlt: "Console menu preview",
+      guideShotNote: "Screenshot from an emulator: index + game name; over-wide names are automatically trimmed to fit the screen.",
+      howNameTitle: "How to change the name shown on the console menu",
+      howName1: "In the <b>selection list</b> above, <b>double-click</b> the game name you want to change (for your own ROMs you can also type it at upload time).",
+      howName2: "Type the name in the dialog — <b>Chinese or English both work</b>. Confirm and the selection and handoff file update together.",
+      howName3: "Names are limited by the hardware: at most <b>31 bytes</b> (~10 Chinese chars) and about <b>200px</b> per line. Longer names are auto-trimmed by bytes/pixels, never clipped.",
+      howName4: "After editing, click <b>Generate handoff file</b> again and send it to the author; the console menu will show your name.",
+      guideTip: "Tip: library games default to their Chinese name and follow the UI language switch; once you double-click rename, your typed name is kept."
     }
   };
 
@@ -1279,6 +1304,17 @@
     $("codeBtn").addEventListener("click", copySelectionCode);
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
+    // 实机预览图：中文 / 英文菜单切换
+    Array.prototype.forEach.call(document.querySelectorAll(".guide-tab"), function (tab) {
+      tab.addEventListener("click", function () {
+        var shot = tab.getAttribute("data-shot");
+        var img = $("guideImg");
+        if (img) img.src = shot === "en" ? "preview/menu_en.png" : "preview/menu_zh.png";
+        Array.prototype.forEach.call(document.querySelectorAll(".guide-tab"), function (t) {
+          t.classList.toggle("active", t === tab);
+        });
+      });
+    });
     // 双击选单名称 -> 自定义实机菜单显示名（中英文均可，31 字节上限）
     $("selTbody").addEventListener("dblclick", function (e) {
       var cell = e.target.closest ? e.target.closest("td.edit-name") : null;

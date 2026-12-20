@@ -153,6 +153,33 @@
         </div>
       </div>
     </section>
+
+    <section class="panel guide-panel" aria-label="实机预览与改名说明" data-i18n-aria="guideAria">
+      <div class="cart-head">
+        <h2 data-i18n="guideTitle">实机菜单预览与改名说明</h2>
+        <span class="sub" data-i18n="guideSub">你填的菜单名在掌机上的实际样子</span>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-shot">
+          <div class="guide-shot-tabs" role="group" data-i18n-aria="guideTabAria">
+            <button type="button" class="guide-tab active" data-shot="zh">中文菜单</button>
+            <button type="button" class="guide-tab" data-shot="en">English menu</button>
+          </div>
+          <img id="guideImg" src="preview/menu_zh.png" alt="实机菜单预览" data-i18n-alt="guideImgAlt">
+          <div class="guide-shot-note" data-i18n-html="guideShotNote">图为模拟器中的实机菜单效果：序号 + 游戏名，超宽名字会按屏幕宽度自动截断。</div>
+        </div>
+        <div class="guide-steps">
+          <h3 data-i18n="howNameTitle">如何修改实机菜单显示的文件名</h3>
+          <ol>
+            <li data-i18n-html="howName1">在上方<b>选单列表</b>里，<b>双击</b>你想要修改的游戏名称（自有 ROM 也可在上传时直接填写）。</li>
+            <li data-i18n-html="howName2">在弹出的输入框里填写名字，<b>中文、英文都可以</b>，确认后选单和交接文件会同步更新。</li>
+            <li data-i18n-html="howName3">名字受实机限制：最多 <b>31 字节</b>（中文约 10 字）且不超过屏幕一行约 <b>200px</b> 宽度；超长会自动按字节/像素截断，不会显示不全。</li>
+            <li data-i18n-html="howName4">改好后重新点「生成交接文件」发给作者，作者导入后掌机菜单就显示你改的名字。</li>
+          </ol>
+          <div class="guide-tip" data-i18n-html="guideTip">提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。</div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot" data-i18n-html="footer">

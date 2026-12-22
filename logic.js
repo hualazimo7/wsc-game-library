@@ -32,10 +32,19 @@
   function utf8Bytes(text) {
     var s = String(text == null ? "" : text);
     if (encoder) return encoder.encode(s);
-    // fallback for very old runtimes
+    // fallback for very old runtimes (with UTF-16 surrogate pair support)
     var out = [];
     for (var i = 0; i < s.length; i++) {
       var c = s.charCodeAt(i);
+      if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+        var lo = s.charCodeAt(i + 1);
+        if (lo >= 0xdc00 && lo <= 0xdfff) {
+          var cp = 0x10000 + ((c - 0xd800) << 10) + (lo - 0xdc00);
+          out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+          i++;
+          continue;
+        }
+      }
       if (c < 0x80) out.push(c);
       else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
       else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
@@ -64,27 +73,50 @@
   }
 
   /* ---------------- 按实机像素宽度截断菜单名 ----------------
-     宽度表来自 name_width.py（与打包字体同源）：ASCII 精确 px，CJK 默认 12px。
-     菜单固件 draw_item 逐字形累加宽度，nx+width>220 停；名字起点 x≈20 → 可用 200px。
+     宽度表来自 name_width.py / menu_glyphs.json（与打包字体同源）。
+     菜单固件 draw_item 对两位数编号起点 x=21、右边界 220 → 可用 199px。
      同时保留 31 字节硬上限（菜单表字段 32 字节含 NUL）。 */
-  var WIDTH_TABLE = null;         // {ascii:{ch:px}, cjkDefault:12, maxPx:200, maxBytes:31}
+  var WIDTH_TABLE = null;         // {ascii:{ch:px}, cjkDefault:12, maxPx:199, maxBytes:31}
+  var GLYPH_WIDTHS = null;        // {ch:px} from menu_glyphs.json
   function setWidthTable(tbl) { WIDTH_TABLE = tbl || null; }
+  function setGlyphWidths(widths) { GLYPH_WIDTHS = widths || null; }
+
+  function isWideFallback(cp) {
+    return (cp >= 0x3000 && cp <= 0x30ff) ||
+      (cp >= 0x3400 && cp <= 0x4dbf) ||
+      (cp >= 0x4e00 && cp <= 0x9fff) ||
+      (cp >= 0xf900 && cp <= 0xfaff) ||
+      (cp >= 0xff00 && cp <= 0xffef);
+  }
 
   function charWidthPx(ch) {
     var cp = ch.codePointAt(0);
+    if (cp < 0x20 || cp === 0x7f || cp > 0xffff) return 0;
+    if (GLYPH_WIDTHS && GLYPH_WIDTHS[ch] != null) return GLYPH_WIDTHS[ch];
     var tbl = WIDTH_TABLE;
     if (tbl && tbl.ascii && cp >= 0x20 && cp <= 0x7e && tbl.ascii[ch] != null) return tbl.ascii[ch];
-    if (cp >= 0x4e00 && cp <= 0x9fff) return tbl ? tbl.cjkDefault : 12;
+    if (isWideFallback(cp)) return (tbl && tbl.cjkDefault) ? tbl.cjkDefault : 12;
     if (cp === 0x20) return 4;
     return 6;
   }
 
+  function textWidthPx(text) {
+    var chars = Array.from(String(text == null ? "" : text));
+    var sum = 0;
+    for (var i = 0; i < chars.length; i++) sum += charWidthPx(chars[i]);
+    return sum;
+  }
+
   function truncateToPixels(text, maxPx, maxBytes) {
     var tbl = WIDTH_TABLE || {};
-    maxPx = maxPx || tbl.maxPx || 200;
-    maxBytes = maxBytes || tbl.maxBytes || 31;
-    // 先按字节截断（码点边界）
-    var s = truncateUtf8(text, maxBytes);
+    maxPx = (maxPx != null) ? maxPx : (tbl.maxPx || 199);
+    maxBytes = (maxBytes != null) ? maxBytes : (tbl.maxBytes || 31);
+    // 过滤固件不支持的控制字符与非 BMP 字符，再按字节截断（码点边界）
+    var cleaned = Array.from(String(text == null ? "" : text)).filter(function (ch) {
+      var cp = ch.codePointAt(0);
+      return cp >= 0x20 && cp !== 0x7f && cp <= 0xffff;
+    }).join("");
+    var s = truncateUtf8(cleaned, maxBytes);
     var out = "", used = 0;
     var chars = Array.from(s);
     for (var i = 0; i < chars.length; i++) {
@@ -140,10 +172,11 @@
       if (st === "ok" && pf) return ["已应用", pf + "（数据库匹配，已验证）", false];
       if (st === "unverified" && pf) return ["已应用*", pf + "（版本不同，校验和提示，建议实机确认）", true];
       if (st === "not_needed") {
+        if (String(v.orig_save || "") === "无存档") return ["无需", "游戏无存档", false];
         if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["无需", "ROM 已是 SRAM，无需补丁", false];
         return ["无需", master.ips_file ? ("补丁库有 " + master.ips_file + "，当前 ROM 已是 SRAM，未应用") : "无需补丁", false];
       }
-      if (st === "incompatible") return ["不适用", (master.ips_file || pf) + " 与本 ROM 版本不匹配（未应用）", true];
+      if (st === "incompatible") return ["不适用", (master.ips_file || pf || "") + " 与本 ROM 版本不匹配（未应用）", true];
       if (v.is_eeprom) return ["缺补丁", "EEPROM 存档且没有匹配的 IPS，合卡内无法存档", true];
       if (String(v.orig_save || "") === "无存档") return ["无需", "游戏无存档", false];
       return ["无需", "原生 SRAM，无需补丁", false];
@@ -151,10 +184,11 @@
     if (st === "ok" && pf) return ["Applied", pf + " (matched in database, verified)", false];
     if (st === "unverified" && pf) return ["Applied*", pf + " (different revision; checksum warning, please test on hardware)", true];
     if (st === "not_needed") {
+      if (String(v.orig_save || "") === "无存档") return ["Not needed", "This game has no save data", false];
       if (String(v.orig_save || "").indexOf("EEPROM") === 0) return ["Not needed", "ROM is already SRAM; no patch needed", false];
       return ["Not needed", master.ips_file ? ("Patch library contains " + master.ips_file + "; ROM is already SRAM, not applied") : "No patch needed", false];
     }
-    if (st === "incompatible") return ["N/A", (master.ips_file || pf) + " does not match this ROM revision (not applied)", true];
+    if (st === "incompatible") return ["N/A", (master.ips_file || pf || "") + " does not match this ROM revision (not applied)", true];
     if (v.is_eeprom) return ["No patch", "EEPROM save with no matching IPS; cannot save on the multicart", true];
     if (String(v.orig_save || "") === "无存档") return ["Not needed", "This game has no save data", false];
     return ["Not needed", "Native SRAM; no patch needed", false];
@@ -174,6 +208,7 @@
   }
 
   function allocateAligned(used, span, startMin) {
+    if (span <= 0) return -1;
     var total = used.length;
     var idx = Math.ceil((startMin || 0) / span) * span;
     while (idx + span <= total) {
@@ -199,22 +234,20 @@
     if (cart === 64 || cart === 128) used[slots - 2] = true;
     if (cart === 64) used[slots - 3] = true;
 
+    var over32 = false;
     var over16 = false;
     for (var k = 0; k < items.length; k++) {
-      if (num(items[k].rom_slots) > 32) over16 = true;
+      var sl = num(items[k].rom_slots);
+      if (sl > 64) over32 = true;
+      if (sl > 32) over16 = true;
     }
-    over16 = over16 && cart !== 128;
+    over16 = !over32 && over16 && cart !== 128;
 
-    var romOk = cart === 128;
-    if (!romOk) {
-      romOk = true;
-      for (var r = 0; r < items.length; r++) {
-        if (num(items[r].rom_slots) > 32) { romOk = false; break; }
-      }
-    }
+    var romOk = !over32 && (cart === 128 || !over16);
     var byRom = items.slice().sort(function (a, b) { return num(b.rom_slots) - num(a.rom_slots); });
     for (var i = 0; i < byRom.length; i++) {
-      if (allocateAligned(used, num(byRom[i].rom_slots), 0) < 0) romOk = false;
+      var sp = num(byRom[i].rom_slots);
+      if (sp <= 0 || allocateAligned(used, sp, 0) < 0) romOk = false;
     }
 
     var unit = cart === 8 ? 64 : 32;
@@ -225,11 +258,11 @@
     var bySave = sramGames.slice().sort(function (a, b) { return num(b.save_kb) - num(a.save_kb); });
     for (var s = 0; s < bySave.length; s++) {
       var span = Math.floor(Math.max(num(bySave[s].save_kb), unit) / unit);
-      if (allocateAligned(sused, span, 0) < 0) saveOk = false;
+      if (span <= 0 || allocateAligned(sused, span, 0) < 0) saveOk = false;
     }
 
     var totalSlots = 0;
-    for (var t = 0; t < items.length; t++) totalSlots += num(items[t].rom_slots);
+    for (var t = 0; t < items.length; t++) totalSlots += Math.max(0, num(items[t].rom_slots));
     var romKb = (1 + totalSlots) * 512;
     var saveKb = 0;
     for (var u = 0; u < sramGames.length; u++) saveKb += Math.max(num(sramGames[u].save_kb), unit);
@@ -246,7 +279,10 @@
 
     var en = isEn(lang);
     var romText;
-    if (over16) {
+    if (over32) {
+      romOk = false;
+      romText = en ? "Single ROM exceeds 32MB max" : "单个 ROM 超过 32MB 上限";
+    } else if (over16) {
       romOk = false;
       romText = en ? "Over 16MB — choose the 128MB cart" : "超过 16MB 请选 128MB 卡";
     } else {
@@ -260,7 +296,9 @@
       (saveOk ? "" : (en ? "  ⚠ Not enough save space" : "  ⚠ 存档空间不足"));
 
     var errors = [];
-    if (over16) {
+    if (over32) {
+      errors.push(en ? "A single ROM exceeds 32MB and is not supported by hardware" : "单个 ROM 超过 32MB，合卡硬件不支持");
+    } else if (over16) {
       errors.push(en ? "A single ROM exceeds 16MB; choose the 128MB cartridge" : "单个 ROM 超过 16MB，请选择 128MB 卡型");
     } else if (!romOk) {
       errors.push(en ? ("Not enough ROM space: used " + fmtNum(romUsedKb / 1024) + "MB, available " + fmtNum(romTotalKb / 1024) + "MB")
@@ -429,16 +467,21 @@
 
   function uniqueMenuName(baseTitle, existingNames) {
     var base = String(baseTitle || "").trim();
+    var tbl = WIDTH_TABLE || {};
+    var maxPx = tbl.maxPx || 199;
+    var maxBytes = tbl.maxBytes || 31;
     // 按实机像素宽度截断（同时含 31 字节上限），保证末尾字形不被切。
-    var name = truncateToPixels(base).replace(/\s+$/, "");
+    var name = truncateToPixels(base, maxPx, maxBytes).replace(/\s+$/, "");
     var used = {};
     (existingNames || []).forEach(function (n) { used[n] = true; });
     if (used[name]) {
       var stem = name.replace(/ #[0-9]+$/, "");
       for (var n = 2; n <= MAX_GAMES + 1; n++) {
         var suffix = " #" + n;
-        var prefix = utf8Slice(stem, 31 - utf8Len(suffix));
-        var cand = truncateToPixels(prefix.replace(/\s+$/, "") + suffix);
+        var sufBytes = utf8Len(suffix);
+        var sufPx = textWidthPx(suffix);
+        var prefix = truncateToPixels(stem, Math.max(0, maxPx - sufPx), Math.max(0, maxBytes - sufBytes)).replace(/\s+$/, "");
+        var cand = prefix + suffix;
         if (!used[cand]) { name = cand; break; }
       }
     }
@@ -552,9 +595,24 @@
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
 
+  function normVcode(raw) {
+    var s = String(raw || "").toUpperCase().replace(/\s+/g, "");
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === "I" || ch === "L") ch = "1";
+      else if (ch === "O") ch = "0";
+      if (CODE_ALPHABET.indexOf(ch) < 0) throw new Error("版本代码包含无法识别的字符：" + s.charAt(i));
+      out += ch;
+    }
+    if (out.length !== 3) throw new Error("版本代码长度应为 3 位：" + s);
+    return out;
+  }
+
   function encodeSelectionCode(selection, cart, masterIndex, lang) {
     var list = selection || [];
     if (!list.length) throw new Error("选单为空，无法生成选单码");
+    if (list.length > MAX_GAMES) throw new Error("选单超过 " + MAX_GAMES + " 个游戏，无法生成选单码");
     cart = parseInt(cart, 10);
     if (CART_OPTIONS.indexOf(cart) < 0) throw new Error("卡型无法识别，无法生成选单码");
     var payload = "";
@@ -572,7 +630,7 @@
         }
       }
       if (!vc) throw new Error("游戏「" + (it.name || it.cn_name || "?") + "」缺少版本代码（请刷新页面更新数据）");
-      payload += vc;
+      payload += normVcode(vc);
     }
     var en = isEn(lang);
     var body = (en ? "1-" + cart + "-en-" + payload : "1-" + cart + "-" + payload);
@@ -685,7 +743,9 @@
     utf8Slice: utf8Slice,
     truncateUtf8: truncateUtf8,
     setWidthTable: setWidthTable,
+    setGlyphWidths: setGlyphWidths,
     charWidthPx: charWidthPx,
+    textWidthPx: textWidthPx,
     truncateToPixels: truncateToPixels,
     variantEffectiveSave: variantEffectiveSave,
     saveText: saveText,

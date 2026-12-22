@@ -23,7 +23,10 @@
   function width(ch) {
     if (WIDTHS && WIDTHS[ch] != null) return WIDTHS[ch];
     var cp = ch.codePointAt(0);
-    if (cp >= 0x4e00 && cp <= 0x9fff) return 12;
+    if ((cp >= 0x3000 && cp <= 0x30ff) || (cp >= 0x3400 && cp <= 0x4dbf) ||
+        (cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0xf900 && cp <= 0xfaff) ||
+        (cp >= 0xff00 && cp <= 0xffef)) return 12;
+    if (cp === 0x20) return 4;
     return 6;
   }
 
@@ -39,6 +42,7 @@
   }
 
   // 逐字形绘制文字到原始像素坐标；返回结束 x。cut=true 时在 NAME_RIGHT 截断。
+  // 子集外字符回退 Canvas fillText，不再静默留白。
   function drawText(ctx, x, y, text, color, cut) {
     if (color) ctx.fillStyle = color;
     var chars = Array.from(String(text || ""));
@@ -53,6 +57,12 @@
             if ((m >> (11 - rx)) & 1) ctx.fillRect(x + rx, y + ry, 1, 1);
           }
         }
+      } else if (ch !== " ") {
+        ctx.save();
+        ctx.font = '11px "Microsoft YaHei", "PingFang SC", sans-serif';
+        ctx.textBaseline = "top";
+        ctx.fillText(ch, x, y);
+        ctx.restore();
       }
       x += w;
     }
@@ -107,45 +117,53 @@
       ctx.fillStyle = active ? COLORS.bar : COLORS.header;
       ctx.fillRect(56 * t, 0, 56, HEADER_H);
       var tw = textWidth(tabs[t]);
-      var tx = 56 * t + Math.max(0, (56 - Math.min(56, tw)) / 2);
+      var tx = 56 * t + Math.floor(Math.max(0, (56 - Math.min(56, tw)) / 2));
       drawText(ctx, tx, 0, tabs[t],
                active ? COLORS.tabActiveText : COLORS.headerText, false);
     }
 
     var rows = layout(names);
-    var visible = Math.min(rows.length, 9); // 固件 VISIBLE_GAMES = 9（LINE_H=13）
+    var total = Math.min(rows.length, 63);
+    var selIdx = Math.max(0, Math.min(total - 1, opts.selectedIdx || 0));
+    var pageStart = total > 0 ? Math.floor(selIdx / 9) * 9 : 0;
+    var visible = Math.min(total - pageStart, 9); // 固件 VISIBLE_GAMES = 9（LINE_H=13）
     for (var r = 0; r < visible; r++) {
+      var idx = pageStart + r;
       var y = LIST_Y + r * LINE_H;
-      var sel = r === 0;
+      var sel = idx === selIdx;
       if (sel) { ctx.fillStyle = COLORS.bar; ctx.fillRect(0, y, SCREEN_W, LINE_H); }
       // 高亮行用镂空深色字（固件 LVL_SEL = punch-out），普通行深蓝字。
       var ink = sel ? COLORS.sel : COLORS.ink;
-      drawText(ctx, NAME_X0, y, rows[r].num, ink, false);
-      var nx = NAME_X0 + textWidth(rows[r].num);
-      drawText(ctx, nx, y, rows[r].name, ink, true);
+      drawText(ctx, NAME_X0, y, rows[idx].num, ink, false);
+      var nx = NAME_X0 + textWidth(rows[idx].num);
+      drawText(ctx, nx, y, rows[idx].name, ink, true);
     }
 
-    // 底部：与固件 draw_footer 一致 —— ROM:<容量> SAV:<存档> <标志>，右侧 01/NN。
-    var total = Math.min(names.length, 63);
-    var romLbl = romSizeLabel(opts.cart);
-    var savLbl = saveLabel(opts);
+    // 底部：与固件 draw_footer 一致 —— 当前选中游戏的 ROM:<大小> SAV:<存档> <标志>，右侧 NN/TT。
+    var curItem = (opts.items && opts.items[selIdx]) || null;
+    var romLbl = itemRomLabel(curItem);
+    var savLbl = itemSaveLabel(curItem);
     var flag = opts.igr === false ? " 16B" : " IGR";
     var foot = "ROM:" + romLbl + " SAV:" + savLbl + flag;
     drawText(ctx, 4, FOOTER_Y, foot, COLORS.footer, false);
-    var cnt = indexLabel(0).slice(0, 2) + "/" + (total < 10 ? "0" : "") + total;
+    var curNo = total > 0 ? (selIdx + 1) : 0;
+    var cnt = (curNo < 10 ? "0" : "") + curNo + "/" + (total < 10 ? "0" : "") + total;
     drawText(ctx, 220 - textWidth(cnt), FOOTER_Y, cnt, COLORS.footer, false);
 
     ctx.restore();
     return rows;
   }
 
-  function romSizeLabel(cart) {
-    return ({ 8: "1MB", 32: "4MB", 64: "8MB", 128: "16MB" })[cart] || "1MB";
+  function itemRomLabel(it) {
+    if (!it) return "512K";
+    var kb = Math.max(512, (Number(it.rom_slots) || 1) * 512);
+    if (kb < 1024) return kb + "K";
+    return (kb / 1024) + "MB";
   }
 
-  function saveLabel(opts) {
-    var kb = opts.saveTotalKb;
-    if (!kb) return "NONE";
+  function itemSaveLabel(it) {
+    if (!it || it.save_kind !== "SRAM" || !Number(it.save_kb)) return "NONE";
+    var kb = Number(it.save_kb);
     var labels = [[32, "32K"], [64, "64K"], [128, "128K"], [256, "256K"], [512, "512K"]];
     for (var i = 0; i < labels.length; i++) {
       if (kb <= labels[i][0]) return labels[i][1];
@@ -153,8 +171,11 @@
     return "512K";
   }
 
+  function hasGlyphData() { return !!(GLYPHS && WIDTHS); }
+
   return {
     setGlyphData: setGlyphData,
+    hasGlyphData: hasGlyphData,
     drawMenu: drawMenu,
     layout: layout,
     textWidth: textWidth,

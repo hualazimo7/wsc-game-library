@@ -173,9 +173,13 @@
       uploadAdd: "加入选单",
       uploadBadFile: "请选择 .ws 或 .wsc 文件",
       uploadNoFile: "请先选择 ROM 文件",
-      uploadTooBig: "单个 ROM 超过 16MB，只有 128MB 卡型能容纳",
+      uploadTooSmall: "ROM 文件过小（小于 16 字节），可能损坏",
+      uploadNotRom: "文件尾部缺少 WonderSwan 启动指令（0xEA），不是有效的 WS/WSC ROM",
+      uploadTooBig: "单个 ROM 不能超过 32MB 上限",
       uploadOk: "已加入选单：{name}",
       uploadReadFail: "读取文件失败：{err}",
+      closeLabel: "关闭",
+      codeRenameNote: "提示：选单码不包含双击修改的自定义名称，如需保留改名请改用「生成交接文件」。",
       customRomTag: "自有 ROM",
       saveOptNone: "无存档",
       saveOptSram32: "SRAM 32KB",
@@ -186,7 +190,7 @@
       editNameTitle: "修改实机菜单显示名",
       editNameBody: "输入游戏名，中英文均可。实机菜单最多显示 <b>31 字节</b>，超出会自动截断。",
       editNamePh: "游戏名（中英文均可）",
-      editNameTooLong: "名称超过 31 字节，已自动截断",
+      editNameTooLong: "名称超过实机显示上限，已自动截断",
       editNameOk: "已改名为：{name}",
       editNameHint: "提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。",
       exportMailBtn: "打开邮件发送",
@@ -337,7 +341,7 @@
       /* own ROMs + custom menu names */
       uploadRomBtn: "Upload my ROM",
       uploadTitle: "Upload your own ROM",
-      uploadHint: "Only .ws / .wsc files with SRAM saves are accepted (EEPROM / no-save ROMs are not supported). The SRAM size is auto-detected, and you can set the menu name shown on the console (Chinese or English).",
+      uploadHint: "Only .ws / .wsc files with SRAM saves or no-save are accepted (EEPROM is not supported). Save type is read-only from the ROM header, and you can set the menu name shown on the console (Chinese or English).",
       uploadEmail: "Send handoff files containing your own ROMs to: <b>hualazimo7@gmail.com</b>",
       uploadFileLabel: "ROM file",
       uploadNameLabel: "Menu name (shown on console)",
@@ -347,15 +351,19 @@
       uploadKindSram: "SRAM {kb}KB",
       uploadKindNone: "No save",
       uploadUnknown: "Could not detect save type (header byte 0x{byte})",
-      uploadNotSram: "Unsupported: {kind} (byte 0x{byte}); SRAM saves only",
+      uploadNotSram: "Unsupported: {kind} (byte 0x{byte}); SRAM or no-save only",
       uploadNotSramTitle: "Unsupported save format",
-      uploadNotSramBody: "This ROM's save type is {kind} (header byte 0x{byte}), not SRAM. Only SRAM-save ROMs are accepted for your own ROMs: EEPROM cannot save on a multicart, and no-save ROMs are pointless.",
+      uploadNotSramBody: "This ROM's save type is {kind} (header byte 0x{byte}). Only SRAM-save or no-save ROMs are accepted for your own ROMs: EEPROM cannot save on a multicart.",
       uploadAdd: "Add to selection",
       uploadBadFile: "Please choose a .ws or .wsc file",
       uploadNoFile: "Please select a ROM file first",
-      uploadTooBig: "A single ROM over 16MB only fits the 128MB cartridge",
+      uploadTooSmall: "ROM file is too small (< 16 bytes) and may be corrupted",
+      uploadNotRom: "Missing WonderSwan boot jump (0xEA) in footer; not a valid WS/WSC ROM",
+      uploadTooBig: "A single ROM cannot exceed the 32MB limit",
       uploadOk: "Added to selection: {name}",
       uploadReadFail: "Failed to read file: {err}",
+      closeLabel: "Close",
+      codeRenameNote: "Note: selection codes do not preserve custom renamed titles; use \"Generate handoff file\" to keep them.",
       customRomTag: "Your ROM",
       saveOptNone: "No save",
       saveOptSram32: "SRAM 32KB",
@@ -366,7 +374,7 @@
       editNameTitle: "Edit menu name",
       editNameBody: "Enter a game name in Chinese or English. The console menu shows at most <b>31 bytes</b> (UTF-8); longer names are truncated automatically.",
       editNamePh: "Game name (Chinese or English)",
-      editNameTooLong: "Name exceeded 31 bytes and was truncated",
+      editNameTooLong: "Name exceeded console display limit and was truncated",
       editNameOk: "Renamed to: {name}",
       editNameHint: "Tip: double-click a name in the selection to set the menu name shown on the console (Chinese or English).",
       exportMailBtn: "Open email to send",
@@ -438,6 +446,7 @@
 
   var modalResolve = null;
   function showModal(opts) {
+    if (modalResolve) closeModal(false);
     return new Promise(function (resolve) {
       var backdrop = $("modalBackdrop");
       var card = $("modalCard");
@@ -447,6 +456,7 @@
       $("modalIcon").textContent = opts.tone === "error" ? "!" : (opts.tone === "success" ? "✓" : "i");
       var okBtn = $("modalOk");
       var cancelBtn = $("modalCancel");
+      okBtn.disabled = !!opts.okDisabled;
       okBtn.textContent = opts.okText || T("ok");
       if (opts.cancelText) {
         cancelBtn.hidden = false;
@@ -458,19 +468,25 @@
       modalResolve = function (val) {
         if (!modalResolve) return;
         modalResolve = null;
+        okBtn.disabled = false;
         backdrop.hidden = true;
         document.removeEventListener("keydown", onKey);
         resolve(val);
       };
       function onKey(e) {
-        if (e.key === "Escape") closeModal(false);
-        else if (e.key === "Enter") closeModal(true);
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.key === "Escape") { closeModal(false); return; }
+        if (e.key === "Enter") {
+          var tag = document.activeElement && document.activeElement.tagName;
+          if (tag === "BUTTON" || tag === "TEXTAREA") return;
+          if (!okBtn.disabled) closeModal(true);
+        }
       }
-      okBtn.onclick = function () { closeModal(true); };
+      okBtn.onclick = function () { if (!okBtn.disabled) closeModal(true); };
       cancelBtn.onclick = function () { closeModal(false); };
       backdrop.onclick = function (e) { if (e.target === backdrop) closeModal(false); };
       document.addEventListener("keydown", onKey);
-      setTimeout(function () { okBtn.focus(); }, 30);
+      setTimeout(function () { (okBtn.disabled ? cancelBtn : okBtn).focus(); }, 30);
     });
   }
   function closeModal(v) {
@@ -496,25 +512,56 @@
   var AUTHOR_EMAIL = "hualazimo7@gmail.com";
 
   function bytesToBase64(u8) {
-    var CH = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    var out = "";
-    for (var i = 0; i < u8.length; i += 3) {
-      var b0 = u8[i], b1 = i + 1 < u8.length ? u8[i + 1] : 0, b2 = i + 2 < u8.length ? u8[i + 2] : 0;
-      out += CH.charAt(b0 >> 2);
-      out += CH.charAt(((b0 & 3) << 4) | (b1 >> 4));
-      out += (i + 1 < u8.length) ? CH.charAt(((b1 & 15) << 2) | (b2 >> 6)) : "=";
-      out += (i + 2 < u8.length) ? CH.charAt(b2 & 63) : "=";
+    var chunk = 0x8000;
+    var parts = [];
+    for (var i = 0; i < u8.length; i += chunk) {
+      var sub = u8.subarray(i, Math.min(i + chunk, u8.length));
+      parts.push(String.fromCharCode.apply(null, sub));
     }
-    return out;
+    return btoa(parts.join(""));
+  }
+
+  function sha1JsFallback(u8) {
+    var ml = u8.length * 8;
+    var padLen = ((u8.length + 9 + 63) >> 6) << 6;
+    var buf = new Uint8Array(padLen);
+    buf.set(u8);
+    buf[u8.length] = 0x80;
+    var dv = new DataView(buf.buffer);
+    dv.setUint32(padLen - 8, Math.floor(ml / 4294967296), false);
+    dv.setUint32(padLen - 4, ml >>> 0, false);
+    var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+    var w = new Uint32Array(80);
+    for (var o = 0; o < padLen; o += 64) {
+      for (var i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4, false);
+      for (var j = 16; j < 80; j++) {
+        var t = w[j - 3] ^ w[j - 8] ^ w[j - 14] ^ w[j - 16];
+        w[j] = ((t << 1) | (t >>> 31)) >>> 0;
+      }
+      var a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (var k = 0; k < 80; k++) {
+        var f, K;
+        if (k < 20) { f = (b & c) | ((~b) & d); K = 0x5A827999; }
+        else if (k < 40) { f = b ^ c ^ d; K = 0x6ED9EBA1; }
+        else if (k < 60) { f = (b & c) | (b & d) | (c & d); K = 0x8F1BBCDC; }
+        else { f = b ^ c ^ d; K = 0xCA62C1D6; }
+        var tmp = ((((a << 5) | (a >>> 27)) + f + e + K + w[k]) >>> 0);
+        e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = tmp;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+    }
+    return [h0, h1, h2, h3, h4].map(function (v) { return ("00000000" + v.toString(16)).slice(-8); }).join("");
   }
 
   function sha1Hex(u8) {
-    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) return Promise.resolve("");
+    if (!window.crypto || !crypto.subtle || !crypto.subtle.digest) {
+      return Promise.resolve(sha1JsFallback(u8));
+    }
     return crypto.subtle.digest("SHA-1", u8).then(function (buf) {
       var v = new Uint8Array(buf), s = "";
       for (var i = 0; i < v.length; i++) s += ("0" + v[i].toString(16)).slice(-2);
       return s;
-    }).catch(function () { return ""; });
+    }).catch(function () { return sha1JsFallback(u8); });
   }
 
   function saveOptionsHtml(selected) {
@@ -529,12 +576,6 @@
     return opts.map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === selected ? " selected" : "") + ">" + esc(o[1]) + "</option>";
     }).join("");
-  }
-
-  function parseSaveSelect(value) {
-    if (value === "EEPROM") return { kind: "EEPROM", kb: 1 };
-    if (value.indexOf("SRAM:") === 0) return { kind: "SRAM", kb: parseInt(value.slice(5), 10) || 32 };
-    return { kind: "NONE", kb: 0 };
   }
 
   function saveSelectValue(save) {
@@ -555,27 +596,33 @@
         '<p class="up-hint">' + T("uploadHint") + "</p>" +
         '<div class="up-field"><label>' + T("uploadFileLabel") + '</label><input type="file" id="upFile" accept=".ws,.wsc"></div>' +
         '<div class="up-field"><label>' + T("uploadNameLabel") + '</label><input type="text" id="upName" maxlength="120" placeholder="' + esc(T("uploadNamePh")) + '"><span class="byte-count" id="upNameBytes"></span></div>' +
-        '<div class="up-field"><label>' + T("uploadSaveLabel") + '</label><select id="upSave"></select><div class="up-detect" id="upDetect"></div></div>' +
+        '<div class="up-field"><label>' + T("uploadSaveLabel") + '</label><select id="upSave" disabled></select><div class="up-detect" id="upDetect"></div></div>' +
         '<div class="up-email">' + T("uploadEmail") + "</div>",
-      okText: T("uploadAdd"), cancelText: T("cancel")
+      okText: T("uploadAdd"), cancelText: T("cancel"), okDisabled: true
     }).then(function (ok) {
       if (!ok) return;
       commitUpload();
     });
     // wire up fields after modal is in DOM
-    var fileEl = $("upFile"), nameEl = $("upName"), saveEl = $("upSave"), detEl = $("upDetect"), cntEl = $("upNameBytes");
+    var fileEl = $("upFile"), nameEl = $("upName"), saveEl = $("upSave"), detEl = $("upDetect"), cntEl = $("upNameBytes"), okBtn = $("modalOk");
     if (!fileEl) return;
     var pending = null; // {u8, save, fileName}
-    saveEl.innerHTML = saveOptionsHtml("SRAM:32");
+    var lastAutoName = "";
+    saveEl.innerHTML = saveOptionsHtml("NONE");
+    function setReady(ready) { if (okBtn) okBtn.disabled = !ready; }
     function updateNameCount() {
       if (!cntEl) return;
       var n = L.utf8Len(nameEl.value);
-      cntEl.textContent = n + " / 31 bytes";
-      cntEl.classList.toggle("over", n > 31);
+      var px = L.textWidthPx(nameEl.value);
+      var over = n > 31 || px > 199;
+      cntEl.textContent = n + " / 31 bytes · " + px + " / 199px";
+      cntEl.classList.toggle("over", over);
     }
     nameEl.addEventListener("input", updateNameCount);
     updateNameCount();
     fileEl.addEventListener("change", function () {
+      pending = null;
+      setReady(false);
       var f = fileEl.files && fileEl.files[0];
       if (!f) return;
       if (!/\.(ws|wsc)$/i.test(f.name)) {
@@ -583,9 +630,32 @@
         fileEl.value = "";
         return;
       }
+      if (f.size < 16) {
+        fileEl.value = "";
+        if (detEl) { detEl.textContent = T("uploadTooSmall"); detEl.className = "up-detect reject"; }
+        toast(T("uploadTooSmall"));
+        return;
+      }
+      if (f.size > 32 * 1024 * 1024 || L.nextPow2RomSize(f.size) > 32 * 1024 * 1024) {
+        fileEl.value = "";
+        if (detEl) { detEl.textContent = T("uploadTooBig"); detEl.className = "up-detect reject"; }
+        toast(T("uploadTooBig"));
+        return;
+      }
       var reader = new FileReader();
       reader.onload = function () {
         var u8 = new Uint8Array(reader.result);
+        if (u8.length < 16) {
+          fileEl.value = "";
+          if (detEl) { detEl.textContent = T("uploadTooSmall"); detEl.className = "up-detect reject"; }
+          return;
+        }
+        if (u8[u8.length - 16] !== 0xEA) {
+          fileEl.value = "";
+          if (detEl) { detEl.textContent = T("uploadNotRom"); detEl.className = "up-detect reject"; }
+          toast(T("uploadNotRom"));
+          return;
+        }
         var det = L.detectSaveFromBytes(u8);
         var hex = det.byte.toString(16).toUpperCase().padStart(2, "0");
         // 接受 SRAM 与无存档；EEPROM / 未知一律拒绝。
@@ -593,7 +663,6 @@
         if (!allowed) {
           pending = null;
           fileEl.value = "";
-          // 不另弹 modal（会覆盖上传表单 DOM），在上传弹窗内就地提示，方便换文件重试。
           if (detEl) detEl.textContent = T("uploadNotSram", { kind: det.kind, byte: hex });
           if (detEl) detEl.className = "up-detect reject";
           toast(T("uploadNotSramTitle"));
@@ -602,11 +671,16 @@
         if (detEl) detEl.className = "up-detect";
         var save = { kind: det.kind, kb: det.kb, byte: det.byte };
         pending = { u8: u8, save: save, fileName: f.name };
-        if (!nameEl.value) nameEl.value = f.name.replace(/\.(ws|wsc)$/i, "");
+        var stem = f.name.replace(/\.(ws|wsc)$/i, "");
+        if (!nameEl.value || nameEl.value === lastAutoName) {
+          nameEl.value = stem;
+          lastAutoName = stem;
+        }
         updateNameCount();
         saveEl.value = saveSelectValue(save);
         var kindLabel = det.kind === "SRAM" ? T("uploadKindSram", { kb: det.kb }) : T("uploadKindNone");
         if (detEl) detEl.textContent = T("uploadDetected", { kind: kindLabel, kb: det.kb, byte: hex });
+        setReady(true);
       };
       reader.onerror = function () { toast(T("uploadReadFail", { err: "FileReader" })); };
       reader.readAsArrayBuffer(f);
@@ -614,14 +688,14 @@
     function commitUpload() {
       if (!pending) { toast(T("uploadNoFile")); return; }
       var u8 = pending.u8;
-      if (L.nextPow2RomSize(u8.length) > 16 * 1024 * 1024) {
+      if (L.nextPow2RomSize(u8.length) > 32 * 1024 * 1024) {
         showModal({ tone: "error", title: T("modalCapacityTitle"), html: "<p>" + T("uploadTooBig") + "</p>", okText: T("gotIt") });
         return;
       }
-      var save = parseSaveSelect(saveEl.value);
-      // 双保险：仅 SRAM / 无存档允许加入选单
+      // 方案 A：完全以 ROM 头部自动识别结果为准（保留真实 save_byte）
+      var save = pending.save;
       if (save.kind !== "SRAM" && save.kind !== "NONE") {
-        showModal({ tone: "error", title: T("uploadNotSramTitle"), html: "<p>" + T("uploadNotSramBody", { kind: save.kind, byte: "?" }) + "</p>", okText: T("gotIt") });
+        showModal({ tone: "error", title: T("uploadNotSramTitle"), html: "<p>" + T("uploadNotSramBody", { kind: save.kind, byte: save.byte.toString(16).toUpperCase().padStart(2, "0") }) + "</p>", okText: T("gotIt") });
         return;
       }
       var rawName = nameEl.value.trim() || pending.fileName.replace(/\.(ws|wsc)$/i, "");
@@ -660,7 +734,7 @@
       if (!ok) return;
       var raw = ($("edName") && $("edName").value || "").trim();
       if (!raw) return;
-      var truncated = L.utf8Len(raw) > 31;
+      var truncated = L.utf8Len(raw) > 31 || L.textWidthPx(raw) > 199;
       var name = L.truncateToPixels(raw).replace(/\s+$/, "") || it.name;
       var others = state.selection.filter(function (_, i) { return i !== idx; }).map(function (x) { return x.name; });
       it.name = L.uniqueMenuName(name, others);
@@ -671,7 +745,11 @@
     });
     var ed = $("edName"), cnt = $("edNameBytes");
     if (ed && cnt) {
-      function upd() { var n = L.utf8Len(ed.value); cnt.textContent = n + " / 31 bytes"; cnt.classList.toggle("over", n > 31); }
+      function upd() {
+        var n = L.utf8Len(ed.value), px = L.textWidthPx(ed.value);
+        cnt.textContent = n + " / 31 bytes · " + px + " / 199px";
+        cnt.classList.toggle("over", n > 31 || px > 199);
+      }
       ed.addEventListener("input", upd);
       setTimeout(function () { upd(); ed.focus(); ed.select(); }, 30);
     }
@@ -708,6 +786,9 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-aria]"), function (el) {
       el.setAttribute("aria-label", T(el.getAttribute("data-i18n-aria")));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-alt]"), function (el) {
+      el.setAttribute("alt", T(el.getAttribute("data-i18n-alt")));
     });
     var heroSub = $("heroSub");
     if (heroSub) {
@@ -755,6 +836,7 @@
     });
   }
 
+  var contactCopyTimer = null;
   function bindContactBtn() {
     var btn = $("contactBtn");
     if (!btn) return;
@@ -764,9 +846,12 @@
         if (ok) {
           var lbl = btn.querySelector(".contact-copy");
           if (lbl) {
-            var old = lbl.textContent;
+            if (contactCopyTimer) clearTimeout(contactCopyTimer);
             lbl.textContent = isEn() ? "Copied" : "已复制";
-            setTimeout(function () { lbl.textContent = old; }, 1600);
+            contactCopyTimer = setTimeout(function () {
+              lbl.textContent = T("contactCopy");
+              contactCopyTimer = null;
+            }, 1600);
           }
         }
       });
@@ -778,16 +863,13 @@
 
   function persist() {
     try {
-      var names = {};
-      state.selection.forEach(function (it) { names[itemKey(it)] = it.name; });
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         cart: state.cart,
         // 自有 ROM 的二进制无法放进 localStorage，仅持久化内置库条目；
-        // 自定义菜单名单独存 names，内置库条目刷新后仍保留用户改名。
+        // 每项各自记录 nameCustom，避免刷新后锁死语言或同游戏多次加入串台。
         items: state.selection.filter(function (it) { return !L.isCustom(it); }).map(function (it) {
-          return { master_id: it.master_id, sha1: it.sha1, name: it.name };
-        }),
-        names: names
+          return { master_id: it.master_id, sha1: it.sha1, name: it.name, nameCustom: !!it.nameCustom };
+        })
       }));
     } catch (e) { /* storage unavailable: ignore */ }
   }
@@ -809,8 +891,21 @@
         var v = (m.variants || []).filter(function (vv) { return vv.sha1 === x.sha1; })[0];
         if (!v) return;
         var it = L.makeSelectionItem(m, v, null, names, state.lang);
-        var savedName = obj.names && obj.names[itemKey(it)];
-        if (savedName) { it.name = L.uniqueMenuName(savedName, names); it.nameCustom = true; }
+        if (typeof x.nameCustom === "boolean") {
+          if (x.nameCustom && x.name) {
+            it.name = L.uniqueMenuName(x.name, names);
+            it.nameCustom = true;
+          }
+        } else {
+          // 兼容旧版 storage：只有存储名与默认中/英文名都不同才视作自定义改名
+          var savedName = x.name || (obj.names && obj.names[itemKey(it)]);
+          var defZh = L.uniqueMenuName(m.cn_name || m.en_title || "", names);
+          var defEn = L.uniqueMenuName(m.en_title || m.cn_name || "", names);
+          if (savedName && savedName !== defZh && savedName !== defEn) {
+            it.name = L.uniqueMenuName(savedName, names);
+            it.nameCustom = true;
+          }
+        }
         state.selection.push(it);
         names.push(it.name);
       });
@@ -933,13 +1028,20 @@
 
     var sel = $("variantSelect");
     var selKey = m.id + "|" + state.lang;
+    var variants = m.variants || [];
     if (sel.getAttribute("data-mid") !== selKey) {
-      sel.innerHTML = (m.variants || []).map(function (vv) {
-        return '<option value="' + esc(vv.label) + '">' + esc(L.variantLabel(m, vv, state.lang)) + "</option>";
+      sel.innerHTML = variants.map(function (vv, idx) {
+        return '<option value="' + idx + '">' + esc(L.variantLabel(m, vv, state.lang)) + "</option>";
       }).join("");
       sel.setAttribute("data-mid", selKey);
     }
-    sel.value = v.label;
+    var curIdx = variants.indexOf(v);
+    if (curIdx < 0) {
+      for (var vi = 0; vi < variants.length; vi++) {
+        if (variants[vi].sha1 === v.sha1) { curIdx = vi; break; }
+      }
+    }
+    sel.value = String(curIdx >= 0 ? curIdx : 0);
   }
 
   function selectMaster(id) {
@@ -952,7 +1054,8 @@
     var tbody = $("gameTbody");
     var prev = tbody.querySelector("tr.selected");
     if (prev) prev.classList.remove("selected");
-    var row = tbody.querySelector('tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    var safeId = (window.CSS && CSS.escape) ? CSS.escape(id) : String(id).replace(/["\\]/g, "\\$&");
+    var row = tbody.querySelector('tr[data-id="' + safeId + '"]');
     if (row) row.classList.add("selected");
     renderDetail();
   }
@@ -981,11 +1084,10 @@
       tbody.innerHTML = state.selection.map(function (it, i) {
         var rom = L.formatRomSize(it.rom_slots * 512);
         var save = it.save_kb ? (it.save_kind + " " + it.save_kb + "KB")
-          : (isEn() && it.save_kind === "NONE" ? "None" : it.save_kind);
+          : (it.save_kind === "NONE" ? T("saveOptNone") : it.save_kind);
         var m = state.byId[it.master_id];
         var v = variantOfItem(it);
-        var vlabel = v ? L.variantLabel(m, v, state.lang) : (it.variant_label || "");
-        if (L.isCustom(it)) vlabel = (vlabel ? vlabel + " · " : "") + T("customRomTag");
+        var vlabel = L.isCustom(it) ? T("customRomTag") : (v ? L.variantLabel(m, v, state.lang) : (it.variant_label || ""));
         var tag = L.isCustom(it) ? ' <span class="custom-tag">' + esc(T("customRomTag")) + "</span>" : "";
         return '<tr data-idx="' + i + '">' +
           '<td><input type="checkbox" class="sel-check" data-idx="' + i + '" aria-label="' + esc(T("selRemoveAria", { name: it.name })) + '"></td>' +
@@ -1064,6 +1166,7 @@
       var room = L.MAX_GAMES - state.selection.length;
       if (room <= 0) {
         renderCart();
+        renderList();
         persist();
         showModal({
           tone: "error",
@@ -1137,9 +1240,13 @@
     var text = JSON.stringify(data, null, 1);
     downloadText(fname, text);
     var hasCustom = state.selection.some(function (it) { return L.isCustom(it); });
+    var mailSubject = isEn() ? "WSC Multicart Selection Handoff" : "WSC 选单交接文件";
+    var mailBody = isEn()
+      ? ("Attached is my WSC multicart selection handoff file (" + fname + ").")
+      : ("附件为 WSC 合卡选单交接文件（" + fname + "），请查收。");
     var extra = hasCustom
-      ? '<p class="export-custom"><b>' + T("customRomTag") + '：</b>' + T("exportCustomHint") + "</p>" +
-        '<a class="btn small" href="mailto:' + esc(AUTHOR_EMAIL) + '?subject=' + encodeURIComponent("WSC 选单交接文件") + '&body=' + encodeURIComponent("附件为 WSC 合卡选单交接文件（" + fname + "），请查收。") + '">' + esc(T("exportMailBtn")) + "</a>"
+      ? '<p class="export-custom"><b>' + esc(T("customRomTag")) + (isEn() ? ": " : "：") + '</b>' + T("exportCustomHint") + "</p>" +
+        '<a class="btn small" href="mailto:' + esc(AUTHOR_EMAIL) + '?subject=' + encodeURIComponent(mailSubject) + '&body=' + encodeURIComponent(mailBody) + '">' + esc(T("exportMailBtn")) + "</a>"
       : '<p style="margin-top:10px">' + T("exportSendHint") + "</p>";
     showModal({
       tone: "success",
@@ -1156,6 +1263,28 @@
   }
 
   /* ------------------------------------------------------------ 实机菜单预览（Canvas，纯前端） */
+  var previewSelectedIdx = 0;
+  function renderPreviewCanvas(selIdx) {
+    previewSelectedIdx = Math.max(0, Math.min(state.selection.length - 1, selIdx || 0));
+    var names = state.selection.map(function (it) { return it.name; });
+    var rows = window.WSCPreview.drawMenu($("previewCanvas"), names, {
+      scale: 3,
+      lang: state.lang,
+      cart: state.cart,
+      items: state.selection,
+      selectedIdx: previewSelectedIdx,
+      igr: true
+    });
+    var list = rows.map(function (r, i) {
+      var cut = r.full !== r.name;
+      return '<div class="pv-row' + (i === previewSelectedIdx ? " sel" : "") + '" data-pidx="' + i + '" style="cursor:pointer">' +
+        '<span class="pv-num">' + (i + 1) + "</span>" +
+        '<span class="pv-name">' + esc(r.name) + "</span>" +
+        (cut ? '<span class="pv-cut">' + esc(T("previewLegendCut")) + "</span>" : "") + "</div>";
+    }).join("");
+    $("previewNames").innerHTML = list;
+  }
+
   function showPreview() {
     if (!state.selection.length) {
       showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyExportBody") + "</p>", okText: T("gotIt") });
@@ -1165,24 +1294,10 @@
       toast(isEn() ? "Preview module not loaded" : "预览模块未加载");
       return;
     }
-    var names = state.selection.map(function (it) { return it.name; });
-    var est = L.estimate(state.selection, state.cart, state.lang);
-    var rows = window.WSCPreview.drawMenu($("previewCanvas"), names, {
-      scale: 3,
-      lang: state.lang,
-      cart: state.cart,
-      saveTotalKb: est.save_total_kb,
-      igr: true
-    });
-    // 列表：显示实际名字 + 是否被截断
-    var list = rows.map(function (r, i) {
-      var cut = r.full !== r.name;
-      return '<div class="pv-row' + (i === 0 ? " sel" : "") + '">' +
-        '<span class="pv-num">' + (i + 1) + "</span>" +
-        '<span class="pv-name">' + esc(r.name) + "</span>" +
-        (cut ? '<span class="pv-cut">' + esc(T("previewLegendCut")) + "</span>" : "") + "</div>";
-    }).join("");
-    $("previewNames").innerHTML = list;
+    if (window.WSCPreview.hasGlyphData && !window.WSCPreview.hasGlyphData()) {
+      toast(isEn() ? "Menu bitmap font failed to load; using browser font fallback." : "实机字库加载失败，当前使用浏览器字体兜底预览");
+    }
+    renderPreviewCanvas(0);
     $("previewBackdrop").hidden = false;
   }
 
@@ -1246,13 +1361,15 @@
       showModal({ tone: "error", title: T("codeFailTitle"), html: "<p>" + esc(failMsg) + "</p>", okText: T("gotIt") });
       return;
     }
+    var hasRenamed = state.selection.some(function (it) { return !!it.nameCustom; });
+    var renameHtml = hasRenamed ? '<p style="margin-top:8px;color:#b45309">' + esc(T("codeRenameNote")) + "</p>" : "";
     copyPlainText(code).then(function (ok) {
       showModal({
         tone: "success",
         title: ok ? T("codeCopiedTitle") : T("codeReadyTitle"),
         html: "<p>" + (ok ? T("codeCopiedBody") : T("codeReadyBody")) + "</p>" +
           '<textarea class="code-box" id="codeBox" readonly rows="4" spellcheck="false">' + esc(code) + "</textarea>" +
-          '<div class="detail-list">' + T("codeModalDetail", { n: state.selection.length, cart: esc(L.CART_LABELS[cart]) }) + "</div>",
+          '<div class="detail-list">' + T("codeModalDetail", { n: state.selection.length, cart: esc(L.CART_LABELS[cart]) }) + "</div>" + renameHtml,
         okText: T("okay")
       });
       setTimeout(function () {
@@ -1338,8 +1455,8 @@
     $("variantSelect").addEventListener("change", function () {
       var m = state.current;
       if (!m) return;
-      var label = $("variantSelect").value;
-      var v = (m.variants || []).filter(function (vv) { return vv.label === label; })[0];
+      var idx = parseInt($("variantSelect").value, 10);
+      var v = (m.variants || [])[idx];
       if (v) {
         state.currentVariant = v;
         renderDetail();
@@ -1354,6 +1471,14 @@
     $("previewClose").addEventListener("click", closePreview);
     $("previewDone").addEventListener("click", closePreview);
     $("previewBackdrop").addEventListener("click", function (e) { if (e.target === $("previewBackdrop")) closePreview(); });
+    $("previewNames").addEventListener("click", function (e) {
+      var row = e.target.closest ? e.target.closest(".pv-row[data-pidx]") : null;
+      if (!row) return;
+      renderPreviewCanvas(parseInt(row.getAttribute("data-pidx"), 10));
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && $("previewBackdrop") && !$("previewBackdrop").hidden) closePreview();
+    });
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
     // 实机预览图：中文 / 英文菜单切换
@@ -1395,7 +1520,10 @@
     }).then(function (data) {
       var db = data[0], py = data[1];
       if (data[2]) L.setWidthTable(data[2]);
-      if (data[3] && window.WSCPreview) window.WSCPreview.setGlyphData(data[3]);
+      if (data[3]) {
+        if (data[3].widths && L.setGlyphWidths) L.setGlyphWidths(data[3].widths);
+        if (window.WSCPreview) window.WSCPreview.setGlyphData(data[3]);
+      }
       state.db = db;
       state.pinyin = py || { initial: {}, pinyin: {} };
       state.masters = db.masters || [];

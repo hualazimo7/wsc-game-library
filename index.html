@@ -183,9 +183,9 @@
     </section>
   </main>
 
-  <footer class="foot" data-i18n-html="footer">
-    WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
-    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。
+  <footer class="foot">
+    <span data-i18n-html="footer">WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。
+    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。</span>
     <span data-i18n-html="footerCustom">自有 ROM 可点「上传自有 ROM」加入选单；交接文件内嵌 ROM 数据，请发送至 <b>hualazimo7@gmail.com</b>。</span>
   </footer>
 
@@ -207,7 +207,7 @@
     <div class="preview-card" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
       <div class="preview-head">
         <h3 id="previewTitle" data-i18n="previewTitle">实机菜单预览</h3>
-        <button class="preview-close" id="previewClose" type="button" aria-label="关闭">×</button>
+        <button class="preview-close" id="previewClose" type="button" aria-label="关闭" data-i18n-aria="closeLabel">×</button>
       </div>
       <div class="preview-body">
         <canvas id="previewCanvas" width="672" height="432"></canvas>

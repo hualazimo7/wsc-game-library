@@ -107,59 +107,68 @@
         <span class="sub" id="cartSub">选单 0 款 · 上限 63 款</span>
       </div>
       <div class="cart-grid">
-        <div class="cart-block">
-          <div class="cart-block-title" data-i18n="specTitle">卡带规格（Flash + SRAM）</div>
-          <div class="spec-list" id="specList"></div>
-          <label class="pool-toggle" id="flashPoolRow">
-            <span class="pool-toggle-txt">
-              <b data-i18n="flashPoolTitle">Flash 存档池</b>
-              <small data-i18n="flashPoolSub">IGR 自动写 Flash · 突破 16 槽</small>
-            </span>
-            <input type="checkbox" id="flashPoolToggle" checked>
-            <span class="pool-switch-ui"></span>
-          </label>
-        </div>
-        <div class="cart-block">
-          <div class="cart-block-title" data-i18n="estTitle">容量预估</div>
-          <div class="est-row" id="romRow">
-            <span class="est-label">ROM</span>
-            <div class="bar"><div class="bar-fill" id="romFill"></div></div>
-            <div class="est-text" id="romText"></div>
+        <div class="cart-col-left">
+          <div class="cart-block">
+            <div class="cart-block-title" data-i18n="specTitle">卡带规格（Flash + SRAM）</div>
+            <div class="spec-list" id="specList"></div>
+            <label class="pool-toggle" id="flashPoolRow">
+              <span class="pool-toggle-txt">
+                <b data-i18n="flashPoolTitle">Flash 存档池</b>
+                <small data-i18n="flashPoolSub">IGR 自动写 Flash · 突破 16 槽</small>
+              </span>
+              <input type="checkbox" id="flashPoolToggle" checked>
+              <span class="pool-switch-ui"></span>
+            </label>
           </div>
-          <div class="est-row" id="saveRow">
-            <span class="est-label" id="saveLabelEl" data-i18n="saveLabel">存档</span>
-            <div class="bar"><div class="bar-fill" id="saveFill"></div></div>
-            <div class="est-text" id="saveText"></div>
-          </div>
-          <div class="est-errors" id="estErrors" hidden role="alert"></div>
-        </div>
-        <div class="cart-block sel-block">
-          <div class="cart-block-title"><span data-i18n="selBlockTitle">选单</span> <span class="muted" id="selCountInline">（0 款）</span></div>
-          <div class="sel-table-wrap">
-            <table class="sel-table">
-              <thead>
-                <tr>
-                  <th style="width:24px"></th>
-                  <th>#</th>
-                  <th data-i18n="selColName">选单名称</th>
-                  <th data-i18n="selColVer">版本</th>
-                  <th data-i18n="selColRom">容量</th>
-                  <th data-i18n="selColSave">存档</th>
-                </tr>
-              </thead>
-              <tbody id="selTbody"></tbody>
-            </table>
+          <div class="cart-block est-block">
+            <div class="cart-block-title" data-i18n="estTitle">容量预估</div>
+            <div class="est-row" id="romRow">
+              <span class="est-label">ROM</span>
+              <div class="bar"><div class="bar-fill" id="romFill"></div></div>
+              <div class="est-text" id="romText"></div>
+            </div>
+            <div class="est-row" id="saveRow">
+              <span class="est-label" id="saveLabelEl" data-i18n="saveLabel">存档</span>
+              <div class="bar"><div class="bar-fill" id="saveFill"></div></div>
+              <div class="est-text" id="saveText"></div>
+            </div>
+            <div class="est-errors" id="estErrors" hidden role="alert"></div>
           </div>
         </div>
-        <div class="sel-actions">
-          <button class="btn primary strong" id="codeBtn" type="button" disabled data-i18n="codeBtn">复制选单码</button>
-          <button class="btn" id="exportBtn" type="button" disabled data-i18n="exportBtn">生成交接文件</button>
-          <button class="btn" id="previewBtn" type="button" disabled data-i18n="previewBtn" data-i18n-title="previewBtnTitle">实机预览</button>
-          <button class="btn" id="importSelBtn" type="button" data-i18n="importSelBtn">导入选单…</button>
-          <button class="btn small" id="removeSelBtn" type="button" disabled data-i18n="removeSelBtn">移出选中</button>
-          <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled data-i18n="clearSelBtn">清空选单</button>
-          <div class="edit-hint" data-i18n-html="editNameHint">提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。</div>
-          <div class="export-hint" data-i18n-html="exportHint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
+        <div class="cart-col-right">
+          <div class="cart-block sel-block">
+            <div class="cart-block-title"><span data-i18n="selBlockTitle">选单</span> <span class="muted" id="selCountInline">（0 款）</span></div>
+            <div class="sel-table-wrap">
+              <table class="sel-table">
+                <thead>
+                  <tr>
+                    <th style="width:24px"></th>
+                    <th>#</th>
+                    <th data-i18n="selColName">选单名称</th>
+                    <th data-i18n="selColVer">版本</th>
+                    <th data-i18n="selColRom">容量</th>
+                    <th data-i18n="selColSave">存档</th>
+                  </tr>
+                </thead>
+                <tbody id="selTbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="sel-actions">
+            <div class="sel-btn-row">
+              <button class="btn primary strong" id="codeBtn" type="button" disabled data-i18n="codeBtn">复制选单码</button>
+              <button class="btn" id="exportBtn" type="button" disabled data-i18n="exportBtn">生成交接文件</button>
+              <button class="btn" id="previewBtn" type="button" disabled data-i18n="previewBtn" data-i18n-title="previewBtnTitle">实机预览</button>
+              <button class="btn" id="importSelBtn" type="button" data-i18n="importSelBtn">导入选单…</button>
+              <span class="sel-btn-spacer"></span>
+              <button class="btn small" id="removeSelBtn" type="button" disabled data-i18n="removeSelBtn">移出选中</button>
+              <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled data-i18n="clearSelBtn">清空选单</button>
+            </div>
+            <div class="sel-hints">
+              <div class="edit-hint" data-i18n-html="editNameHint">提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。</div>
+              <div class="export-hint" data-i18n-html="exportHint">聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

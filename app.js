@@ -119,7 +119,7 @@
       removeSelBtn: "移出选中",
       clearSelBtn: "清空选单",
       exportHint: "聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。",
-      footer: "WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。\n    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 63 款。",
+      footer: "WSC 游戏库 · 网页版：214 款游戏 / 341 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。\n    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 250 款。",
       cancel: "取消",
       ok: "确定",
       gotIt: "知道了",
@@ -128,6 +128,15 @@
       kind_cn_patch: "汉化版",
       kind_en_patch: "英化版",
       kind_homebrew: "自制游戏",
+      noIgrBadge: "无IGR",
+      noIgrPartialBadge: "部分无IGR",
+      noIgrDetailBadge: "无 IGR ⓘ",
+      noIgrFilterBtn: "无IGR ({n}) ⓘ",
+      noIgrTipTitle: "不支持五键软复位（IGR）",
+      noIgrTipPartialTitle: "部分版本不支持五键软复位（IGR）",
+      noIgrTipBody: "存档备份特别提示：在游戏内存完档后，请直接关机再开机，主菜单启动时会自动检测并将 SRAM 存档备份到 Flash 存档池，不会丢档。",
+      noIgrTipPartialSub: "例如：日版支持 IGR，汉化版不支持，请在右侧切换版本查看。",
+      noIgrTipSummarySub: "点击此按钮可筛选查看全部 {n} 款不支持 IGR 的游戏。",
       sortCol_cn: "中文名",
       sortCol_en: "英文原名",
       sortCol_rom: "容量",
@@ -303,7 +312,7 @@
       cartSub: "Selection: {n} games · limit {max}",
       specTitle: "Cartridge spec (Flash + SRAM)",
       flashPoolTitle: "Flash Save Pool",
-      flashPoolSub: "Auto Save-to-Flash · Up to 63 saves",
+      flashPoolSub: "Auto Save-to-Flash · Up to 250 saves",
       estTitle: "Capacity estimate",
       saveLabel: "Save",
       saveLabelPeak: "Peak SRAM",
@@ -321,7 +330,7 @@
       removeSelBtn: "Remove checked",
       clearSelBtn: "Clear selection",
       exportHint: "Chat tools won't send files? Click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author, who pastes it into “Import selection data…” in the multicart tool. You can also generate a <b>.wscsel</b> handoff file.",
-      footer: "WSC Game Library · Web edition: data for 214 games / 341 versions, covers and IPS info are served online — no install or local ROMs needed.\n    Once your selection fits the limits, generate a <b>.wscsel</b> handoff file or click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author to build your cartridge. Up to 63 games per selection.",
+      footer: "WSC Game Library · Web edition: data for 214 games / 341 versions, covers and IPS info are served online — no install or local ROMs needed.\n    Once your selection fits the limits, generate a <b>.wscsel</b> handoff file or click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author to build your cartridge. Up to 250 games per selection.",
       cancel: "Cancel",
       ok: "OK",
       gotIt: "Got it",
@@ -330,6 +339,15 @@
       kind_cn_patch: "Chinese patch",
       kind_en_patch: "English patch",
       kind_homebrew: "Homebrew",
+      noIgrBadge: "No IGR",
+      noIgrPartialBadge: "Partial IGR",
+      noIgrDetailBadge: "No IGR ⓘ",
+      noIgrFilterBtn: "No-IGR ({n}) ⓘ",
+      noIgrTipTitle: "No 5-key soft reset (IGR)",
+      noIgrTipPartialTitle: "Some versions lack 5-key soft reset (IGR)",
+      noIgrTipBody: "Save backup tip: After saving in-game, simply power OFF and ON again — the menu will automatically back up SRAM to the Flash Save Pool without losing data.",
+      noIgrTipPartialSub: "Switch ROM versions on the right to see which version supports IGR.",
+      noIgrTipSummarySub: "Click to filter all {n} games without IGR support.",
       sortCol_cn: "Chinese name",
       sortCol_en: "Title",
       sortCol_rom: "Size",
@@ -1096,11 +1114,22 @@
       var selected = state.selectedId === m.id ? " selected" : "";
       var checked = state.checked[m.id] ? " checked" : "";
       var ariaName = isEn() ? (m.en_title || m.cn_name) : m.cn_name;
+      var igrTag = "";
+      if (m.category !== "program") {
+        var vs = m.variants || [];
+        var allNoIgr = vs.length > 0 && vs.every(function (vv) { return vv.igr === false; });
+        var someNoIgr = vs.some(function (vv) { return vv.igr === false; });
+        if (allNoIgr) {
+          igrTag = '<span class="noigr-tag" tabindex="0" data-igr-tip="item">' + esc(T("noIgrBadge")) + "</span>";
+        } else if (someNoIgr) {
+          igrTag = '<span class="noigr-tag partial" tabindex="0" data-igr-tip="partial">' + esc(T("noIgrPartialBadge")) + "</span>";
+        }
+      }
       return '<tr data-id="' + esc(m.id) + '" class="' + selected.trim() + '">' +
         '<td class="col-check"><input type="checkbox" class="row-check"' + checked + ' aria-label="' + esc(T("selectGameAria", { name: ariaName })) + '"></td>' +
         '<td class="col-cover"><img class="cover-thumb" loading="lazy" src="' + esc(coverUrl(m)) + '" alt="" onerror="this.onerror=null;this.src=\'covers/_placeholder.jpg\'"></td>' +
-        '<td class="col-cn" title="' + esc(m.cn_name) + '">' + esc(m.cn_name) + '</td>' +
-        '<td class="col-en" title="' + esc(m.en_title) + '">' + esc(m.en_title) + '</td>' +
+        '<td class="col-cn" title="' + esc(m.cn_name) + '">' + esc(m.cn_name) + (isEn() ? "" : igrTag) + '</td>' +
+        '<td class="col-en" title="' + esc(m.en_title) + '">' + esc(m.en_title) + (isEn() ? igrTag : "") + '</td>' +
         '<td><span class="sys-badge ' + esc(String(m.system).toLowerCase()) + '">' + esc(m.system) + '</span></td>' +
         '<td>' + esc(L.formatRomSize(v.size_kb)) + '</td>' +
         '<td class="' + (saveWarn ? "warn-text" : "") + '">' + esc(saveTxt) + '</td>' +
@@ -1113,9 +1142,28 @@
     $("listCounter").textContent = T("counter", {
       shown: list.length, total: state.masters.length, variants: state.totalVariants
     });
+    updateNoIgrFilterBtn();
     updateCheckedUI();
     updateSortHeaders();
     $("searchClear").hidden = !state.query;
+  }
+
+  function countNoIgrMasters() {
+    var n = 0;
+    for (var i = 0; i < state.masters.length; i++) {
+      var m = state.masters[i];
+      if (m.category !== "program" && (m.variants || []).some(function (vv) { return vv.igr === false; })) n++;
+    }
+    return n;
+  }
+
+  function updateNoIgrFilterBtn() {
+    var btn = $("noIgrFilterBtn");
+    if (!btn) return;
+    var n = countNoIgrMasters();
+    btn.textContent = T("noIgrFilterBtn", { n: n });
+    btn.classList.toggle("active", state.filter === "无 IGR 游戏");
+    btn.setAttribute("aria-pressed", state.filter === "无 IGR 游戏" ? "true" : "false");
   }
 
   function updateCheckedUI() {
@@ -1154,6 +1202,12 @@
     var sysname = m.system === "WSC" ? "WonderSwan Color" : "WonderSwan";
     var extra = v.color_bit ? T("badgeColor") : (v.is_16bit ? T("badge16") : "");
     $("detailBadge").textContent = sysname + extra;
+    var noIgrChip = $("detailNoIgr");
+    if (noIgrChip) {
+      var showNoIgr = m.category !== "program" && v && v.igr === false;
+      noIgrChip.hidden = !showNoIgr;
+      noIgrChip.textContent = T("noIgrDetailBadge");
+    }
 
     var kindKey = { official: "kind_official", cn_patch: "kind_cn_patch", en_patch: "kind_en_patch", homebrew: "kind_homebrew" }[v.src_kind];
     $("fKind").textContent = kindKey ? T(kindKey) : (v.src_kind || "—");
@@ -1253,10 +1307,13 @@
         var v = variantOfItem(it);
         var vlabel = L.isCustom(it) ? T("customRomTag") : (v ? L.variantLabel(m, v, state.lang) : (it.variant_label || ""));
         var tag = L.isCustom(it) ? ' <span class="custom-tag">' + esc(T("customRomTag")) + "</span>" : "";
+        var noIgrSel = (!L.isCustom(it) && m && m.category !== "program" && v && v.igr === false)
+          ? '<span class="noigr-tag" tabindex="0" data-igr-tip="item">' + esc(T("noIgrBadge")) + "</span>"
+          : "";
         return '<tr data-idx="' + i + '">' +
           '<td><input type="checkbox" class="sel-check" data-idx="' + i + '" aria-label="' + esc(T("selRemoveAria", { name: it.name })) + '"></td>' +
           '<td>' + (i + 1) + "</td>" +
-          '<td class="sel-name edit-name" data-idx="' + i + '" title="' + esc(T("selTitle", { name: it.name, label: vlabel })) + '">' + esc(it.name) + tag + "</td>" +
+          '<td class="sel-name edit-name" data-idx="' + i + '" title="' + esc(T("selTitle", { name: it.name, label: vlabel })) + '">' + esc(it.name) + tag + noIgrSel + "</td>" +
           "<td>" + esc(vlabel) + "</td>" +
           "<td>" + esc(rom) + "</td>" +
           "<td>" + esc(save) + "</td>" +
@@ -1892,6 +1949,60 @@
       e.preventDefault();
       editMenuName(parseInt(cell.getAttribute("data-idx"), 10));
     });
+
+    var noIgrBtn = $("noIgrFilterBtn");
+    if (noIgrBtn) {
+      noIgrBtn.addEventListener("click", function () {
+        state.filter = state.filter === "无 IGR 游戏" ? "全部游戏" : "无 IGR 游戏";
+        $("filterSelect").value = state.filter;
+        renderList();
+      });
+    }
+
+    // Floating tooltip bubble for No-IGR badges (never clipped by table overflow!)
+    var tipEl = $("igrTooltip");
+    function showIgrTip(target) {
+      if (!tipEl || !target) return;
+      var mode = target.getAttribute("data-igr-tip") || "item";
+      var title = mode === "partial" ? T("noIgrTipPartialTitle") : T("noIgrTipTitle");
+      var sub = "";
+      if (mode === "partial") sub = T("noIgrTipPartialSub");
+      else if (mode === "summary") sub = T("noIgrTipSummarySub", { n: countNoIgrMasters() });
+      tipEl.innerHTML =
+        '<div class="igr-tip-title">' + esc(title) + "</div>" +
+        '<div class="igr-tip-body">' + esc(T("noIgrTipBody")) + "</div>" +
+        (sub ? '<div class="igr-tip-sub">' + esc(sub) + "</div>" : "");
+      tipEl.hidden = false;
+      var rect = target.getBoundingClientRect();
+      var tw = tipEl.offsetWidth || 260;
+      var th = tipEl.offsetHeight || 80;
+      var left = Math.max(10, Math.min(window.innerWidth - tw - 10, rect.left + (rect.width - tw) / 2));
+      var top = rect.top - th - 8;
+      if (top < 10) top = Math.min(window.innerHeight - th - 10, rect.bottom + 8);
+      tipEl.style.left = Math.round(left) + "px";
+      tipEl.style.top = Math.round(top) + "px";
+    }
+    function hideIgrTip() {
+      if (tipEl) tipEl.hidden = true;
+    }
+    document.addEventListener("mouseover", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-igr-tip]") : null;
+      if (el) showIgrTip(el);
+    });
+    document.addEventListener("mouseout", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-igr-tip]") : null;
+      if (el) hideIgrTip();
+    });
+    document.addEventListener("focusin", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-igr-tip]") : null;
+      if (el) showIgrTip(el);
+    });
+    document.addEventListener("focusout", function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-igr-tip]") : null;
+      if (el) hideIgrTip();
+    });
+    window.addEventListener("scroll", hideIgrTip, true);
+    window.addEventListener("resize", hideIgrTip);
   }
 
   function init() {

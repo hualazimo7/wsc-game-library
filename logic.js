@@ -9,7 +9,7 @@
   "use strict";
 
   var HANDOFF_FORMAT = "wsc-library-selection";
-  var MAX_GAMES = 63;
+  var MAX_GAMES = 250;
   var CART_LABELS = {
     8: "8MB Flash + 256KB SRAM",
     32: "32MB Flash + 512KB SRAM",
@@ -262,7 +262,7 @@
       for (var rs = 0; rs < sramGames.length; rs++) saveSecs += r12SectorsForSaveKb(sramGames[rs].save_kb);
       poolSecs = saveSecs + 1;
       poolSlots512k = Math.floor((poolSecs + 3) / 4);
-      if (poolSlots512k < 63) {
+      if (poolSlots512k <= 63) {
         for (var pk = 1; pk <= poolSlots512k; pk++) used[slots - 1 - pk] = true;
       }
     } else {
@@ -280,7 +280,7 @@
     over16 = !over32 && over16 && cart !== 128;
 
     var romOk = !over32 && (cart === 128 || !over16);
-    if (r12 && poolSlots512k >= 63) romOk = false;
+    if (r12 && poolSlots512k > 63) romOk = false;
     var byRom = items.slice().sort(function (a, b) { return num(b.rom_slots) - num(a.rom_slots); });
     for (var i = 0; i < byRom.length; i++) {
       var sp = num(byRom[i].rom_slots);
@@ -442,6 +442,7 @@
       "汉化版": "Chinese-patched",
       "英化版": "English-patched",
       "自制游戏": "Homebrew",
+      "无 IGR 游戏": "No-IGR games",
       "程序/工具": "Programs / tools"
     };
     return map[filter] || filter;
@@ -774,17 +775,19 @@
   }
 
   /* ---------------- filtering / sorting ---------------- */
-  var FILTERS = ["全部游戏", "仅 WS 黑白", "仅 WSC 彩色", "汉化版", "英化版", "自制游戏", "程序/工具"];
+  var FILTERS = ["全部游戏", "仅 WS 黑白", "仅 WSC 彩色", "汉化版", "英化版", "自制游戏", "无 IGR 游戏", "程序/工具"];
 
   function matchesFilter(m, filter) {
     var hasCn = (m.variants || []).some(function (v) { return v.src_kind === "cn_patch"; });
     var hasEn = (m.variants || []).some(function (v) { return v.src_kind === "en_patch"; });
+    var hasNoIgr = (m.variants || []).some(function (v) { return v.igr === false; });
     switch (filter) {
       case "仅 WS 黑白": return m.category === "game" && m.system === "WS";
       case "仅 WSC 彩色": return m.category === "game" && m.system === "WSC";
       case "汉化版": return m.category === "game" && hasCn;
       case "英化版": return m.category === "game" && hasEn;
       case "自制游戏": return m.category === "homebrew";
+      case "无 IGR 游戏": return m.category !== "program" && hasNoIgr;
       case "程序/工具": return m.category === "program";
       case "全部游戏":
       default:

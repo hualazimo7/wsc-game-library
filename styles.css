@@ -386,6 +386,89 @@ body.lang-en .game-table .col-en { color: #1b2437; font-weight: 600; max-width: 
   color: #48536b;
 }
 .sys-badge.wsc { background: #e8edff; color: #2a4bbd; }
+.noigr-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 5px;
+  padding: 0 5px;
+  height: 17px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid rgba(180, 83, 9, .24);
+  cursor: help;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.noigr-tag.partial {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: rgba(71, 85, 105, .25);
+}
+.noigr-tag:focus-visible,
+.noigr-detail-chip:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.noigr-detail-chip {
+  cursor: help;
+}
+.noigr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(180, 83, 9, .32);
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s;
+}
+@media (hover: hover) {
+  .noigr-pill:hover { background: #fde68a; border-color: rgba(180, 83, 9, .5); }
+}
+.noigr-pill.active {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #fff;
+}
+.igr-tooltip {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  max-width: 296px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #141e33;
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 12px 28px rgba(10, 18, 36, .34);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+}
+.igr-tooltip .igr-tip-title {
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 3px;
+}
+.igr-tooltip .igr-tip-body {
+  color: #e2e8f0;
+}
+.igr-tooltip .igr-tip-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #94a3b8;
+}
 .warn-text { color: var(--amber); }
 .muted { color: var(--muted); }
 .table-empty { padding: 36px 10px; text-align: center; color: var(--muted); }

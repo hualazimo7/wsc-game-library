@@ -73,17 +73,21 @@
     return Array.from(String(text || "")).reduce(function (a, c) { return a + width(c); }, 0);
   }
 
-  // 两位补零序号（与固件 sb_num2 一致）：01. 02. …
-  function indexLabel(i) {
+  // 两位/三位补零序号（与固件 sb_num2 / sb_num3 一致）：01. / 001.
+  function indexLabel(i, total) {
     var n = i + 1;
+    if (total >= 100) {
+      return (n < 10 ? "00" : n < 100 ? "0" : "") + n + ".";
+    }
     return (n < 10 ? "0" : "") + n + ".";
   }
 
   // 依次绘制每个游戏名，按实机规则（序号 + 名字，220px 截断），返回实际显示的行数据。
   function layout(names) {
     var rows = [];
-    for (var i = 0; i < names.length; i++) {
-      var num = indexLabel(i);
+    var tot = names.length;
+    for (var i = 0; i < tot; i++) {
+      var num = indexLabel(i, tot);
       var shown = "", x = NAME_X0 + textWidth(num);
       var chars = Array.from(String(names[i] || ""));
       for (var j = 0; j < chars.length; j++) {
@@ -123,7 +127,7 @@
     }
 
     var rows = layout(names);
-    var total = Math.min(rows.length, 63);
+    var total = Math.min(rows.length, 250);
     var selIdx = Math.max(0, Math.min(total - 1, opts.selectedIdx || 0));
     var pageStart = total > 0 ? Math.floor(selIdx / 9) * 9 : 0;
     var visible = Math.min(total - pageStart, 9); // 固件 VISIBLE_GAMES = 9（LINE_H=13）

@@ -19,7 +19,7 @@
       <div class="hero-side">
         <div class="hero-actions">
           <button class="contact-btn" id="contactBtn" type="button" data-i18n-title="contactBtnTitle" title="点击复制邮箱">
-            <span class="contact-ico">✉</span><span class="contact-addr">hualazimo7@gmail.com</span><span class="contact-copy" data-i18n="contactCopy">复制</span>
+            <span class="contact-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><span class="contact-addr">hualazimo7@gmail.com</span><span class="contact-copy" data-i18n="contactCopy">复制</span>
           </button>
           <div class="lang-switch" id="langSwitch" role="group" aria-label="界面语言" data-i18n-aria="langAria">
             <button type="button" id="langZhBtn" data-lang="zh" class="active" aria-pressed="true" title="中文界面" data-i18n-title="langZhTitle">中文</button>
@@ -43,7 +43,8 @@
   </div>
 
   <main id="app" hidden>
-    <section class="panel list-panel" aria-label="游戏列表" data-i18n-aria="listAria">
+    <div class="workspace-grid">
+      <section class="panel list-panel" aria-label="游戏列表" data-i18n-aria="listAria">
       <div class="toolbar">
         <div class="search-box">
           <input id="searchInput" type="search" placeholder="搜索中文名 / 英文名 / 别名…" autocomplete="off" aria-label="搜索游戏" data-i18n-ph="searchPh" data-i18n-aria="searchAria">
@@ -78,7 +79,7 @@
 
     <aside class="panel detail-panel" id="detailPanel" aria-label="游戏详情" data-i18n-aria="detailAria">
       <div id="detailEmpty" class="detail-empty">
-        <div class="big-icon">🎮</div>
+        <div class="big-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11" r="1" fill="currentColor"/><circle cx="17.5" cy="13" r="1" fill="currentColor"/></svg></div>
         <div data-i18n-html="detailEmpty">从左侧列表选择一款游戏<br>查看封面、版本与存档信息</div>
       </div>
       <div id="detailBody" hidden>
@@ -172,6 +173,7 @@
         </div>
       </div>
     </section>
+    </div>
 
     <section class="panel guide-panel" aria-label="实机预览与改名说明" data-i18n-aria="guideAria">
       <div class="cart-head">

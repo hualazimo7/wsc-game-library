@@ -7,7 +7,7 @@
   <meta name="description" content="WonderSwan / WonderSwan Color 游戏库在线选单：查看 214 款游戏的封面、中文名、英文名、容量与存档格式，支持四种卡带规格容量预估，并生成合卡交接文件。">
   <meta name="theme-color" content="#1b2742">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2742'/%3E%3Crect x='13' y='21' width='38' height='22' rx='5' fill='%234f7dff'/%3E%3Ccircle cx='22' cy='47' r='3' fill='%23fff'/%3E%3Ccircle cx='42' cy='47' r='3' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261223r12v4">
+  <link rel="stylesheet" href="styles.css?v=20261223r12v5">
 </head>
 <body>
   <header class="hero">
@@ -18,6 +18,9 @@
       </div>
       <div class="hero-side">
         <div class="hero-actions">
+          <button class="manual-btn" id="manualBtn" type="button" data-i18n-title="manualBtnTitle" title="查看详细使用说明与 IGR 组合键">
+            <span class="manual-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span data-i18n="manualBtn">使用说明</span>
+          </button>
           <button class="contact-btn" id="contactBtn" type="button" data-i18n-title="contactBtnTitle" title="点击复制邮箱">
             <span class="contact-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span><span class="contact-addr">hualazimo7@gmail.com</span><span class="contact-copy" data-i18n="contactCopy">复制</span>
           </button>
@@ -119,7 +122,7 @@
             <label class="pool-toggle" id="flashPoolRow">
               <span class="pool-toggle-txt">
                 <b data-i18n="flashPoolTitle">Flash 存档池</b>
-                <small data-i18n="flashPoolSub">IGR 自动写 Flash · 突破 16 槽</small>
+                <small data-i18n="flashPoolSub">IGR（Y1+Y2+Y3+Y4+START）自动写 Flash</small>
               </span>
               <input type="checkbox" id="flashPoolToggle" checked>
               <span class="pool-switch-ui"></span>
@@ -181,8 +184,11 @@
 
     <section class="panel guide-panel" aria-label="实机预览与改名说明" data-i18n-aria="guideAria">
       <div class="cart-head">
-        <h2 data-i18n="guideTitle">实机菜单预览与改名说明</h2>
-        <span class="sub" data-i18n="guideSub">你填的菜单名在掌机上的实际样子</span>
+        <div>
+          <h2 data-i18n="guideTitle">实机菜单预览与改名说明</h2>
+          <span class="sub" data-i18n="guideSub">你填的菜单名在掌机上的实际样子</span>
+        </div>
+        <button class="btn small" id="guideOpenManualBtn" type="button" data-i18n="manualOpenBtn">打开完整使用说明（含 IGR 按键）</button>
       </div>
       <div class="guide-grid">
         <div class="guide-shot">
@@ -251,11 +257,29 @@
     </div>
   </div>
 
+  <div class="manual-backdrop" id="manualBackdrop" hidden>
+    <div class="manual-card" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+      <div class="manual-head">
+        <div>
+          <h3 id="manualTitle" data-i18n="manualTitle">WSC 合卡在线选单 · 详细使用说明</h3>
+          <p class="manual-subtitle" id="manualSubtitle" data-i18n="manualSubtitle">选单、容量、IGR 组合键、Flash 存档池与导出全指南</p>
+        </div>
+        <button class="preview-close" id="manualClose" type="button" aria-label="关闭" data-i18n-aria="closeLabel">×</button>
+      </div>
+      <div class="manual-tabs" id="manualTabs" role="tablist"></div>
+      <div class="manual-body" id="manualBody"></div>
+      <div class="manual-foot">
+        <span id="manualFoot" data-i18n-html="manualFoot">如遇问题或有定制需求，请联系 <b>hualazimo7@gmail.com</b></span>
+        <button class="btn primary" id="manualDone" type="button" data-i18n="gotIt">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <div class="igr-tooltip" id="igrTooltip" role="tooltip" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="logic.js?v=20261223r12v4"></script>
-  <script src="preview.js?v=20261223r12v4"></script>
-  <script src="app.js?v=20261223r12v4"></script>
+  <script src="logic.js?v=20261223r12v5"></script>
+  <script src="preview.js?v=20261223r12v5"></script>
+  <script src="app.js?v=20261223r12v5"></script>
 </body>
 </html>

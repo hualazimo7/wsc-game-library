@@ -101,7 +101,7 @@
       cartSub: "选单 {n} 款 · 上限 {max} 款",
       specTitle: "卡带规格（Flash + SRAM）",
       flashPoolTitle: "Flash 存档池",
-      flashPoolSub: "IGR 自动写 Flash · 突破 16 槽",
+      flashPoolSub: "IGR（Y1+Y2+Y3+Y4+START）自动写 Flash",
       estTitle: "容量预估",
       saveLabel: "存档",
       saveLabelPeak: "峰值 SRAM",
@@ -132,8 +132,8 @@
       noIgrPartialBadge: "部分无IGR",
       noIgrDetailBadge: "无 IGR ⓘ",
       noIgrFilterBtn: "无IGR ({n}) ⓘ",
-      noIgrTipTitle: "不支持五键软复位（IGR）",
-      noIgrTipPartialTitle: "部分版本不支持五键软复位（IGR）",
+      noIgrTipTitle: "不支持五键软复位（Y1+Y2+Y3+Y4+START）",
+      noIgrTipPartialTitle: "部分版本不支持五键软复位（Y1+Y2+Y3+Y4+START）",
       noIgrTipBody: "存档备份特别提示：在游戏内存完档后，请直接关机再开机，主菜单启动时会自动检测并将 SRAM 存档备份到 Flash 存档池，不会丢档。",
       noIgrTipPartialSub: "例如：日版支持 IGR，汉化版不支持，请在右侧切换版本查看。",
       noIgrTipSummarySub: "点击此按钮可筛选查看全部 {n} 款不支持 IGR 的游戏。",
@@ -238,6 +238,12 @@
       howName3: "名字受实机限制：最多 <b>31 字节</b>（中文约 10 字）且不超过屏幕一行约 <b>200px</b> 宽度；超长会自动按字节/像素截断，不会显示不全。",
       howName4: "改好后重新点「生成交接文件」发给作者，作者导入后掌机菜单就显示你改的名字。",
       guideTip: "提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。",
+      manualBtn: "使用说明",
+      manualBtnTitle: "查看详细使用说明、IGR 组合键与存档池说明",
+      manualOpenBtn: "打开完整使用说明（含 IGR 按键）",
+      manualTitle: "WSC 合卡在线选单 · 详细使用说明",
+      manualSubtitle: "选单、容量、IGR 组合键、Flash 存档池与导出全指南",
+      manualFoot: "如遇问题或有定制需求，请联系 <b>hualazimo7@gmail.com</b>",
       previewBtn: "实机预览",
       previewBtnTitle: "不用生成交接文件，直接查看当前选单在掌机菜单上的显示效果",
       previewTitle: "实机菜单预览",
@@ -343,8 +349,8 @@
       noIgrPartialBadge: "Partial IGR",
       noIgrDetailBadge: "No IGR ⓘ",
       noIgrFilterBtn: "No-IGR ({n}) ⓘ",
-      noIgrTipTitle: "No 5-key soft reset (IGR)",
-      noIgrTipPartialTitle: "Some versions lack 5-key soft reset (IGR)",
+      noIgrTipTitle: "No 5-key soft reset (Y1+Y2+Y3+Y4+START)",
+      noIgrTipPartialTitle: "Some versions lack 5-key soft reset (Y1+Y2+Y3+Y4+START)",
       noIgrTipBody: "Save backup tip: After saving in-game, simply power OFF and ON again — the menu will automatically back up SRAM to the Flash Save Pool without losing data.",
       noIgrTipPartialSub: "Switch ROM versions on the right to see which version supports IGR.",
       noIgrTipSummarySub: "Click to filter all {n} games without IGR support.",
@@ -448,6 +454,12 @@
       howName3: "Names are limited by the hardware: at most <b>31 bytes</b> (~10 Chinese chars) and about <b>200px</b> per line. Longer names are auto-trimmed by bytes/pixels, never clipped.",
       howName4: "After editing, click <b>Generate handoff file</b> again and send it to the author; the console menu will show your name.",
       guideTip: "Tip: library games default to their Chinese name and follow the UI language switch; once you double-click rename, your typed name is kept.",
+      manualBtn: "User Guide",
+      manualBtnTitle: "Open detailed guide, IGR combo keys, and save pool help",
+      manualOpenBtn: "Open full user guide (incl. IGR keys)",
+      manualTitle: "WSC Multicart Web Selector · User Guide",
+      manualSubtitle: "Selection, cart specs, IGR combo, Flash Save Pool & export",
+      manualFoot: "Questions or custom requests? Email <b>hualazimo7@gmail.com</b>",
       previewBtn: "Console preview",
       previewBtnTitle: "See how your selection looks on the handheld menu without generating a handoff file",
       previewTitle: "Console menu preview",
@@ -871,6 +883,7 @@
     if ($("langZhBtn")) $("langZhBtn").textContent = lang === "en" ? "ZH" : "中文";
     if ($("guideTabZh")) $("guideTabZh").textContent = lang === "en" ? "Chinese menu" : "中文菜单";
     renderFilterOptions();
+    if ($("manualBackdrop") && !$("manualBackdrop").hidden) renderManual();
   }
 
   function relocalizeSelectionNames() {
@@ -2005,10 +2018,247 @@
     window.addEventListener("resize", hideIgrTip);
   }
 
+  /* ------------------------------------------------------------ built-in detailed user manual */
+  var MANUAL_TAB_KEYS = ["start", "specs", "igr", "export", "faq"];
+  var manualActiveTab = "start";
+  var manualData = {
+    zh: {
+      tabs: {
+        start: "快速上手",
+        specs: "卡带与容量",
+        igr: "IGR 与存档池",
+        export: "改名与导出",
+        faq: "常见问题"
+      },
+      panes: {
+        start:
+          '<h4>三步完成在线选单</h4>' +
+          '<ol>' +
+            '<li><b>浏览与筛选</b>：在左侧列表中支持搜索<b>中文名、英文原名、别名及拼音首字母</b>；可通过分类下拉框按 WS 黑白 / WSC 彩色 / 汉化 / 英化 / 自制 / 无 IGR / 工具筛选，也可以点击表头排序。</li>' +
+            '<li><b>选择 ROM 版本并加入选单</b>：点击某款游戏，在右侧详情卡可切换不同版本（如日版、汉化版、英化版、Rev 修订版），确认容量、存档格式与 IPS 状态后点击「<b>添加到选单</b>」；也可以勾选多款后批量「加入勾选」。</li>' +
+            '<li><b>核对容量并发送给作者</b>：在下方选择你的卡带规格（Flash + SRAM），确认进度条不超限后，点击「<b>复制选单码</b>」或「<b>生成交接文件</b>」发给作者即可制作合卡。</li>' +
+          '</ol>' +
+          '<h4>上传自有 ROM</h4>' +
+          '<ul>' +
+            '<li>点击工具栏「<b>上传自有 ROM</b>」可加入你自己的 <code>.ws</code> / <code>.wsc</code> 文件（单个 ≤ 32MB）。</li>' +
+            '<li>仅接受 <b>SRAM 存档</b> 或 <b>无存档</b> 的 ROM；EEPROM 存档游戏无法直接运行在合卡中，需要对应 IPS 补丁。</li>' +
+            '<li>包含自有 ROM 的选单请使用「<b>生成交接文件</b>」（ROM 会内嵌到 <code>.wscsel</code>），并发送至 <b>hualazimo7@gmail.com</b>。</li>' +
+          '</ul>' +
+          '<div class="manual-callout info">提示：当前选单和语言偏好会自动保存在你的浏览器本地，刷新或下次打开不会丢失。</div>',
+        specs:
+          '<h4>6 种卡带规格（Flash + SRAM）</h4>' +
+          '<p>单张合卡菜单最多可容纳 <b>250 款游戏</b>，请按手中实际卡带的 Flash 与 SRAM 容量选择：</p>' +
+          '<table class="manual-spec-table">' +
+            '<thead><tr><th>规格</th><th>ROM 可用空间</th><th>SRAM</th><th>Flash 存档池</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td><b>8MB + 256KB</b></td><td>约 7.5MB（含 512KB 菜单）</td><td>256KB</td><td>不支持（仅直连 SRAM）</td></tr>' +
+              '<tr><td><b>32MB + 512KB</b></td><td>约 30.5MB（留存档池）</td><td>512KB</td><td>支持 R12 存档池</td></tr>' +
+              '<tr><td><b>64MB + 256KB</b></td><td>约 62.5MB</td><td>256KB</td><td>支持 R12 存档池</td></tr>' +
+              '<tr><td><b>64MB + 512KB</b></td><td>约 62.5MB</td><td>512KB</td><td>支持 R12 存档池</td></tr>' +
+              '<tr><td><b>128MB + 256KB</b></td><td>约 122.5MB（预留 5MB 存档池）</td><td>256KB</td><td>支持 R12 存档池</td></tr>' +
+              '<tr><td><b>128MB + 512KB</b></td><td>约 122.5MB（预留 5MB 存档池）</td><td>512KB</td><td>支持 R12 存档池</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<h4>关于 16MB 单游戏限制</h4>' +
+          '<p>容量 ≥ 16MB 的超大 ROM 受地址映射限制，请使用 <b>128MB</b> 卡带规格；否则容量预估会提示错误。</p>' +
+          '<div class="manual-callout info">建议默认开启「<b>Flash 存档池</b>」（R12）：开启后存档按<b>单款峰值 SRAM</b>检查，不再受限于总 SRAM 必须装下所有游戏存档之和。</div>',
+        igr:
+          '<h4>实机五键软复位（IGR）组合键</h4>' +
+          '<div class="igr-combo-box">' +
+            '<div class="igr-combo-label">游戏中同时按住以下 5 个按键，即可返回合卡主菜单并自动保存进度：</div>' +
+            '<div class="igr-combo-keys">' +
+              '<kbd class="keycap">Y1</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y2</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y3</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y4</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">START</kbd>' +
+            '</div>' +
+          '</div>' +
+          '<ul>' +
+            '<li><b>Y1～Y4</b> 为掌机左侧四颗 Y 方向键（部分玩家称为上副十字键 / Y 键组）。</li>' +
+            '<li>在支持 IGR 的游戏中按下上述五键后，会软复位回到合卡主菜单，并自动将当前游戏 SRAM 存档写入 <b>Flash 存档池</b>（期间请勿立即断电，待进度条完成）。</li>' +
+          '</ul>' +
+          '<h4>无 IGR 游戏如何安全备份存档？（重要）</h4>' +
+          '<p>库内共有 <b>16 款</b> 游戏（含部分版本，如《口袋战士》汉化版）暂不支持五键软复位。在列表中已标出琥珀色 <b>无IGR</b> / <b>部分无IGR</b> 标签，点击工具栏「<b>无IGR (16) ⓘ</b>」可一键筛出。</p>' +
+          '<div class="manual-callout warn"><b>存档备份操作步骤：</b>先在游戏内正常存档 → <b>直接关机</b> → <b>重新开机进入合卡主菜单</b>。<br>主菜单启动时会自动检测并把 SRAM 中的最新存档备份到 Flash 存档池，<b>不会丢失进度</b>。此规则同样适用于任何忘记按 IGR 而直接关机的情况！</div>' +
+          '<h4>什么是 Flash 存档池（R12）？</h4>' +
+          '<p>传统直连 SRAM 只有 256KB / 512KB，最多只能给十来款游戏独立存档。开启 R12 Flash 存档池后，切换游戏时会自动在 SRAM 与 Flash 之间存/读对应游戏的存档，最多支持 <b>250 款</b> 游戏各自独立存档。</p>',
+        export:
+          '<h4>自定义实机菜单显示名</h4>' +
+          '<ul>' +
+            '<li>在下方<b>选单列表</b>里<b>双击游戏名称</b>即可改名，<b>中文、英文均可</b>。</li>' +
+            '<li>实机限制：最多 <b>31 字节（UTF-8）</b>（约 10 个汉字），且单行宽度不超过屏幕约 <b>200px</b>；超长会自动截断。</li>' +
+            '<li>改好后可点击「<b>实机预览</b>」查看掌机屏幕上的实际像素显示效果。</li>' +
+          '</ul>' +
+          '<h4>两种导出方式对比</h4>' +
+          '<table class="manual-spec-table">' +
+            '<thead><tr><th>方式</th><th>格式</th><th>保留改名？</th><th>支持自有 ROM？</th><th>适用场景</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td><b>复制选单码</b></td><td><code>WSC1-…</code> 纯文本</td><td>否</td><td>否</td><td>聊天工具快速发送</td></tr>' +
+              '<tr><td><b>生成交接文件</b></td><td><code>.wscsel</code> JSON 文件</td><td>是</td><td>是（内嵌 ROM）</td><td>保留自定义名称或含自有 ROM</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<h4>重新导入选单继续编辑</h4>' +
+          '<p>点击「<b>导入选单…</b>」，粘贴之前的 <code>WSC1-…</code> 选单码或选择 <code>.wscsel</code> 文件，可选择「覆盖当前选单」或「追加到末尾」。</p>',
+        faq:
+          '<div class="manual-faq">' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q1：网页版需要安装软件或准备 ROM 吗？</div><div class="manual-faq-a">不需要。内置 214 款游戏 / 341 个版本的封面、容量、存档和 IPS 信息均随网页加载，直接在线选单即可。</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q2：按了 Y1+Y2+Y3+Y4+START 没反应怎么办？</div><div class="manual-faq-a">先确认该游戏是否标有「<b>无IGR</b>」标签（或当前所选版本不支持，如《口袋战士》汉化版）；也请确认四颗 Y 键与 START 是<b>同时按住</b>。无 IGR 游戏请使用「游戏内存档 → 关机 → 开机回菜单自动写 Flash」的方法。</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q3：为什么切换中文 / 英文界面后，有些选单名字没跟着变？</div><div class="manual-faq-a">未手工改名的库内游戏会随界面语言自动切换；一旦双击自定义改名，或属于上传的自有 ROM，名字就会固定为你填写的内容。</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q4：同一款游戏想同时保留日版和汉化版可以吗？</div><div class="manual-faq-a">可以。在右侧详情卡切换不同版本后分别加入选单即可，系统会自动加上 <code>#2</code> 后缀避免重名。</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q5：选单码为什么不能发自有 ROM？</div><div class="manual-faq-a"><code>WSC1</code> 选单码只包含库内版本编号（纯文本方便聊天粘贴），无法携带 ROM 文件本体。含自有 ROM 时请点「生成交接文件」并发送至 <b>hualazimo7@gmail.com</b>。</div></div>' +
+          '</div>'
+      }
+    },
+    en: {
+      tabs: {
+        start: "Quick Start",
+        specs: "Cart & Capacity",
+        igr: "IGR & Save Pool",
+        export: "Rename & Export",
+        faq: "FAQ"
+      },
+      panes: {
+        start:
+          '<h4>Build your multicart selection in 3 steps</h4>' +
+          '<ol>' +
+            '<li><b>Browse & filter</b>: Search by title, alias, or pinyin initials; filter by WS (B&amp;W), WSC (color), Chinese/English patches, Homebrew, No-IGR, or Programs; click column headers to sort.</li>' +
+            '<li><b>Pick a ROM version & add</b>: Click a game to inspect its variants on the right (JP, CN/EN patches, revisions), verify size/save/IPS info, and click <b>Add to selection</b> (or check multiple rows to add in bulk).</li>' +
+            '<li><b>Check capacity & send</b>: Select your cartridge spec (Flash + SRAM) below, make sure the bars are within limits, then click <b>Copy selection code</b> or <b>Generate handoff file</b> and send it to the author.</li>' +
+          '</ol>' +
+          '<h4>Uploading your own ROMs</h4>' +
+          '<ul>' +
+            '<li>Click <b>Upload my ROM</b> in the toolbar to add your own <code>.ws</code> / <code>.wsc</code> files (max 32MB each).</li>' +
+            '<li>Only <b>SRAM-save</b> or <b>no-save</b> ROMs are supported; EEPROM games require an IPS patch first.</li>' +
+            '<li>Selections containing your own ROMs must be exported as a <b>.wscsel</b> handoff file (embeds ROM data) and emailed to <b>hualazimo7@gmail.com</b>.</li>' +
+          '</ul>' +
+          '<div class="manual-callout info">Tip: Your selection and language preference are auto-saved in your browser locally so refreshing the page will not lose your work.</div>',
+        specs:
+          '<h4>6 Cartridge Specs (Flash + SRAM)</h4>' +
+          '<p>A single multicart menu holds up to <b>250 games</b>. Choose the spec matching your physical cartridge:</p>' +
+          '<table class="manual-spec-table">' +
+            '<thead><tr><th>Spec</th><th>Usable ROM</th><th>SRAM</th><th>Flash Save Pool</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td><b>8MB + 256KB</b></td><td>~7.5MB (incl. 512KB menu)</td><td>256KB</td><td>No (direct SRAM only)</td></tr>' +
+              '<tr><td><b>32MB + 512KB</b></td><td>~30.5MB (pool reserved)</td><td>512KB</td><td>Yes (R12 Save Pool)</td></tr>' +
+              '<tr><td><b>64MB + 256KB</b></td><td>~62.5MB</td><td>256KB</td><td>Yes (R12 Save Pool)</td></tr>' +
+              '<tr><td><b>64MB + 512KB</b></td><td>~62.5MB</td><td>512KB</td><td>Yes (R12 Save Pool)</td></tr>' +
+              '<tr><td><b>128MB + 256KB</b></td><td>~122.5MB (5MB pool reserved)</td><td>256KB</td><td>Yes (R12 Save Pool)</td></tr>' +
+              '<tr><td><b>128MB + 512KB</b></td><td>~122.5MB (5MB pool reserved)</td><td>512KB</td><td>Yes (R12 Save Pool)</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<h4>16MB single-ROM limit</h4>' +
+          '<p>ROMs of 16MB or larger require the <b>128MB</b> cartridge spec due to bank-mapping limits.</p>' +
+          '<div class="manual-callout info">Keep <b>Flash Save Pool</b> (R12) enabled by default: save capacity is checked by <b>peak single-game SRAM</b> rather than the sum of all games.</div>',
+        igr:
+          '<h4>In-Game Reset (IGR) 5-Key Combo</h4>' +
+          '<div class="igr-combo-box">' +
+            '<div class="igr-combo-label">Hold all 5 buttons simultaneously in-game to return to the menu and auto-save:</div>' +
+            '<div class="igr-combo-keys">' +
+              '<kbd class="keycap">Y1</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y2</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y3</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">Y4</kbd><span class="plus">+</span>' +
+              '<kbd class="keycap">START</kbd>' +
+            '</div>' +
+          '</div>' +
+          '<ul>' +
+            '<li><b>Y1–Y4</b> are the four Y directional buttons on the left side of the WonderSwan.</li>' +
+            '<li>On IGR-supported games, pressing this combo soft-resets back to the multicart menu and automatically backs up your SRAM save to the <b>Flash Save Pool</b>. Wait until the progress bar finishes before powering off.</li>' +
+          '</ul>' +
+          '<h4>How to back up saves on No-IGR games (Important)</h4>' +
+          '<p><b>16 titles</b> (including partial cases like the Chinese patch of <i>Pocket Fighter</i>) do not support the 5-key soft reset. They are marked with amber <b>No IGR</b> / <b>Partial IGR</b> badges — click <b>No-IGR (16) ⓘ</b> in the toolbar to filter them.</p>' +
+          '<div class="manual-callout warn"><b>Save backup steps:</b> Save normally inside the game → <b>power OFF</b> → <b>power ON back to the menu</b>.<br>On boot, the menu automatically detects and backs up SRAM into the Flash Save Pool without losing data. This also works for any game if you powered off without using IGR!</div>' +
+          '<h4>What is the R12 Flash Save Pool?</h4>' +
+          '<p>Direct SRAM only holds 256KB / 512KB total. With R12 Flash Save Pool enabled, the menu swaps each game’s save between SRAM and Flash automatically, letting up to <b>250 games</b> keep independent saves.</p>',
+        export:
+          '<h4>Rename entries for the handheld menu</h4>' +
+          '<ul>' +
+            '<li><b>Double-click</b> any title in the selection table to customize its display name (Chinese or English).</li>' +
+            '<li>Hardware limits: max <b>31 UTF-8 bytes</b> and ~<b>200px</b> width; longer names are truncated automatically.</li>' +
+            '<li>Click <b>Console preview</b> to see the exact pixel layout on the WonderSwan screen.</li>' +
+          '</ul>' +
+          '<h4>Export options compared</h4>' +
+          '<table class="manual-spec-table">' +
+            '<thead><tr><th>Method</th><th>Format</th><th>Keeps renames?</th><th>Supports own ROMs?</th><th>Best for</th></tr></thead>' +
+            '<tbody>' +
+              '<tr><td><b>Copy selection code</b></td><td><code>WSC1-…</code> text</td><td>No</td><td>No</td><td>Quick chat paste</td></tr>' +
+              '<tr><td><b>Generate handoff file</b></td><td><code>.wscsel</code> JSON</td><td>Yes</td><td>Yes (embedded)</td><td>Custom titles or own ROMs</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+          '<h4>Re-importing a selection</h4>' +
+          '<p>Click <b>Import selection…</b> and paste a <code>WSC1-…</code> code or choose a <code>.wscsel</code> file to replace or append to your current list.</p>',
+        faq:
+          '<div class="manual-faq">' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q1: Do I need to install anything or provide ROMs?</div><div class="manual-faq-a">No. Metadata, covers, save info, and IPS statuses for all 214 games / 341 variants are built into this page.</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q2: Why didn’t Y1+Y2+Y3+Y4+START reset my game?</div><div class="manual-faq-a">Check whether the game/version has a <b>No IGR</b> badge (e.g. Pocket Fighter CN patch), and make sure all four Y buttons and START are pressed <b>simultaneously</b>. For No-IGR games, simply save → power OFF → power ON.</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q3: Why didn’t some selection names change when I switched language?</div><div class="manual-faq-a">Library titles follow the UI language until you double-click rename them; custom names and uploaded ROMs keep the exact name you entered.</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q4: Can I add two versions of the same game?</div><div class="manual-faq-a">Yes. Switch the version on the right and add each one; duplicates automatically receive a <code>#2</code> suffix.</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q5: Why can’t a selection code include my own ROMs?</div><div class="manual-faq-a"><code>WSC1</code> codes are compact plain-text IDs for built-in library variants only. Use <b>Generate handoff file</b> and email the <code>.wscsel</code> file to <b>hualazimo7@gmail.com</b>.</div></div>' +
+          '</div>'
+      }
+    }
+  };
+
+  function renderManual() {
+    var tabsEl = $("manualTabs");
+    var bodyEl = $("manualBody");
+    if (!tabsEl || !bodyEl) return;
+    var pack = isEn() ? manualData.en : manualData.zh;
+    tabsEl.innerHTML = MANUAL_TAB_KEYS.map(function (k) {
+      var active = k === manualActiveTab ? " active" : "";
+      var sel = k === manualActiveTab ? "true" : "false";
+      return '<button type="button" role="tab" class="manual-tab' + active + '" data-mtab="' + k + '" aria-selected="' + sel + '">' + esc(pack.tabs[k]) + "</button>";
+    }).join("");
+    bodyEl.innerHTML = pack.panes[manualActiveTab] || pack.panes.start;
+    bodyEl.scrollTop = 0;
+  }
+
+  function openManual(tab) {
+    var bd = $("manualBackdrop");
+    if (!bd) return;
+    if (tab && MANUAL_TAB_KEYS.indexOf(tab) >= 0) manualActiveTab = tab;
+    renderManual();
+    bd.hidden = false;
+    var closeBtn = $("manualClose");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeManual() {
+    var bd = $("manualBackdrop");
+    if (bd) bd.hidden = true;
+  }
+
+  function bindManual() {
+    var open1 = $("manualBtn");
+    var open2 = $("guideOpenManualBtn");
+    var bd = $("manualBackdrop");
+    var closeBtn = $("manualClose");
+    var doneBtn = $("manualDone");
+    var tabsEl = $("manualTabs");
+    if (open1) open1.addEventListener("click", function () { openManual(); });
+    if (open2) open2.addEventListener("click", function () { openManual(); });
+    if (closeBtn) closeBtn.addEventListener("click", closeManual);
+    if (doneBtn) doneBtn.addEventListener("click", closeManual);
+    if (bd) bd.addEventListener("click", function (e) { if (e.target === bd) closeManual(); });
+    if (tabsEl) {
+      tabsEl.addEventListener("click", function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest("[data-mtab]") : null;
+        if (!btn) return;
+        manualActiveTab = btn.getAttribute("data-mtab");
+        renderManual();
+      });
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && bd && !bd.hidden) closeManual();
+    });
+  }
+
   function init() {
     applyLanguage();
     bindLanguageSwitch();
     bindContactBtn();
+    bindManual();
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
       fetch("data/pinyin.json", { cache: "no-cache" }),

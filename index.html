@@ -22,7 +22,7 @@
             <span class="contact-ico">✉</span><span class="contact-addr">hualazimo7@gmail.com</span><span class="contact-copy" data-i18n="contactCopy">复制</span>
           </button>
           <div class="lang-switch" id="langSwitch" role="group" aria-label="界面语言" data-i18n-aria="langAria">
-            <button type="button" data-lang="zh" class="active" aria-pressed="true" title="中文界面" data-i18n-title="langZhTitle">中文</button>
+            <button type="button" id="langZhBtn" data-lang="zh" class="active" aria-pressed="true" title="中文界面" data-i18n-title="langZhTitle">中文</button>
             <button type="button" data-lang="en" aria-pressed="false" title="English UI" data-i18n-title="langEnTitle">EN</button>
           </div>
         </div>
@@ -110,6 +110,14 @@
         <div class="cart-block">
           <div class="cart-block-title" data-i18n="specTitle">卡带规格（Flash + SRAM）</div>
           <div class="spec-list" id="specList"></div>
+          <label class="pool-toggle" id="flashPoolRow">
+            <span class="pool-toggle-txt">
+              <b data-i18n="flashPoolTitle">Flash 存档池</b>
+              <small data-i18n="flashPoolSub">IGR 自动写 Flash · 突破 16 槽</small>
+            </span>
+            <input type="checkbox" id="flashPoolToggle" checked>
+            <span class="pool-switch-ui"></span>
+          </label>
         </div>
         <div class="cart-block">
           <div class="cart-block-title" data-i18n="estTitle">容量预估</div>
@@ -119,7 +127,7 @@
             <div class="est-text" id="romText"></div>
           </div>
           <div class="est-row" id="saveRow">
-            <span class="est-label" data-i18n="saveLabel">存档</span>
+            <span class="est-label" id="saveLabelEl" data-i18n="saveLabel">存档</span>
             <div class="bar"><div class="bar-fill" id="saveFill"></div></div>
             <div class="est-text" id="saveText"></div>
           </div>
@@ -147,6 +155,7 @@
           <button class="btn primary strong" id="codeBtn" type="button" disabled data-i18n="codeBtn">复制选单码</button>
           <button class="btn" id="exportBtn" type="button" disabled data-i18n="exportBtn">生成交接文件</button>
           <button class="btn" id="previewBtn" type="button" disabled data-i18n="previewBtn" data-i18n-title="previewBtnTitle">实机预览</button>
+          <button class="btn" id="importSelBtn" type="button" data-i18n="importSelBtn">导入选单…</button>
           <button class="btn small" id="removeSelBtn" type="button" disabled data-i18n="removeSelBtn">移出选中</button>
           <button class="btn small soft-danger" id="clearSelBtn" type="button" disabled data-i18n="clearSelBtn">清空选单</button>
           <div class="edit-hint" data-i18n-html="editNameHint">提示：双击选单中的名称可自定义实机菜单显示名（中英文均可）。</div>
@@ -163,7 +172,7 @@
       <div class="guide-grid">
         <div class="guide-shot">
           <div class="guide-shot-tabs" role="group" data-i18n-aria="guideTabAria">
-            <button type="button" class="guide-tab active" data-shot="zh">中文菜单</button>
+            <button type="button" id="guideTabZh" class="guide-tab active" data-shot="zh">中文菜单</button>
             <button type="button" class="guide-tab" data-shot="en">English menu</button>
           </div>
           <img id="guideImg" src="preview/menu_zh.png" alt="实机菜单预览" data-i18n-alt="guideImgAlt">

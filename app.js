@@ -27,11 +27,26 @@
     checked: Object.create(null),
     selection: [],
     cart: 64,
+    sram_kb: 512,
+    save_mode: "flash_pool",
     lang: "zh"
   };
   state.lang = loadLang();
 
   function isEn() { return state.lang === "en"; }
+  function effectiveSaveMode() {
+    return (state.save_mode === "flash_pool" && state.cart !== 8) ? "flash_pool" : "sram";
+  }
+  function effectiveSramKb() {
+    return state.cart === 8 ? 256 : (state.sram_kb === 256 ? 256 : 512);
+  }
+  function estimateOpts() {
+    return { save_mode: effectiveSaveMode(), sram_kb: effectiveSramKb() };
+  }
+  function currentCartLabel() {
+    var base = state.cart + "MB Flash + " + effectiveSramKb() + "KB SRAM";
+    return effectiveSaveMode() === "flash_pool" ? (base + (isEn() ? " (Flash Pool)" : "（Flash 存档池）")) : base;
+  }
 
   /* ------------------------------------------------------------ i18n strings */
   var STR = {
@@ -85,8 +100,11 @@
       cartTitle: "选单与容量预估",
       cartSub: "选单 {n} 款 · 上限 {max} 款",
       specTitle: "卡带规格（Flash + SRAM）",
+      flashPoolTitle: "Flash 存档池",
+      flashPoolSub: "IGR 自动写 Flash · 突破 16 槽",
       estTitle: "容量预估",
       saveLabel: "存档",
+      saveLabelPeak: "峰值 SRAM",
       selBlockTitle: "选单",
       selCountInline: "（{n} 款）",
       selColName: "选单名称",
@@ -214,10 +232,25 @@
       previewBtn: "实机预览",
       previewBtnTitle: "不用生成交接文件，直接查看当前选单在掌机菜单上的显示效果",
       previewTitle: "实机菜单预览",
-      previewDesc: "这是当前选单在掌机上的菜单效果（按序号排列，第一行高亮）。名字按实机字体逐像素绘制，超宽会按屏幕宽度自动截断。",
-      previewLegendSel: "当前选中（第一项）",
+      previewDesc: "这是当前选单在掌机上的菜单效果（支持点击右侧列表或按 ↑/↓/←/→ 键翻页）。名字按实机字体逐像素绘制，超宽会按屏幕宽度自动截断。",
+      previewLegendSel: "当前选中（当前高亮项）",
       previewLegendCut: "超宽名字按屏幕宽度截断",
-      previewFoot: "这只是菜单显示效果预览，<b>不会生成合卡文件</b>。确认后点「生成交接文件」发给作者即可。"
+      previewFoot: "这只是菜单显示效果预览，<b>不会生成合卡文件</b>。确认后点「生成交接文件」发给作者即可。",
+      importSelBtn: "导入选单…",
+      importTitle: "导入选单（选单码 / .wscsel）",
+      importHint: "粘贴之前复制的 <b>WSC1-…</b> 选单码，或选择 <b>.wscsel</b> 交接文件，即可恢复选单继续增删、改名和预览。",
+      importPasteLabel: "粘贴 WSC1 选单码或交接 JSON",
+      importPastePh: "例如：WSC1-64-000001002-XXXX",
+      importFileLabel: "或选择本地 .wscsel / .txt 文件",
+      importModeLabel: "当前选单已有游戏时",
+      importModeReplace: "替换当前选单",
+      importModeAppend: "追加到末尾",
+      importConfirm: "开始导入",
+      importEmpty: "请先粘贴选单码或选择一个 .wscsel 文件",
+      importBad: "无法解析选单内容：{err}",
+      importOk: "已导入 {n} 款游戏",
+      importSkipped: "（跳过 {skip} 项）",
+      importMissingVcode: "以下版本码在当前库中未找到：{codes}"
     },
     en: {
       docTitle: "WSC Game Library · Online Picker & Capacity Planner",
@@ -269,8 +302,11 @@
       cartTitle: "Selection & Capacity",
       cartSub: "Selection: {n} games · limit {max}",
       specTitle: "Cartridge spec (Flash + SRAM)",
+      flashPoolTitle: "Flash Save Pool",
+      flashPoolSub: "Auto Save-to-Flash · Up to 63 saves",
       estTitle: "Capacity estimate",
       saveLabel: "Save",
+      saveLabelPeak: "Peak SRAM",
       selBlockTitle: "Selection",
       selCountInline: " ({n} selected)",
       selColName: "Menu name",
@@ -397,10 +433,25 @@
       previewBtn: "Console preview",
       previewBtnTitle: "See how your selection looks on the handheld menu without generating a handoff file",
       previewTitle: "Console menu preview",
-      previewDesc: "How your current selection looks on the handheld (numbered, first row highlighted). Names are drawn pixel-by-pixel with the console font; over-wide names are trimmed to fit.",
-      previewLegendSel: "Currently selected (first item)",
+      previewDesc: "Pixel-accurate preview on the handheld (click rows on the right or press ↑/↓/←/→ to navigate pages). Over-wide names are trimmed to fit.",
+      previewLegendSel: "Highlighted entry",
       previewLegendCut: "Over-wide names trimmed to fit",
-      previewFoot: "This is only a display preview — <b>no cartridge file is generated</b>. When ready, click <b>Generate handoff file</b> and send it to the author."
+      previewFoot: "This is only a display preview — <b>no cartridge file is generated</b>. When ready, click <b>Generate handoff file</b> and send it to the author.",
+      importSelBtn: "Import selection…",
+      importTitle: "Import selection (code / .wscsel)",
+      importHint: "Paste a <b>WSC1-…</b> selection code or choose a <b>.wscsel</b> handoff file to reload your list for editing or preview.",
+      importPasteLabel: "Paste WSC1 code or handoff JSON",
+      importPastePh: "e.g. WSC1-64-EN-000001002-XXXX",
+      importFileLabel: "Or choose a local .wscsel / .txt file",
+      importModeLabel: "When selection is not empty",
+      importModeReplace: "Replace current selection",
+      importModeAppend: "Append to end",
+      importConfirm: "Import",
+      importEmpty: "Paste a selection code or choose a .wscsel file first",
+      importBad: "Could not parse selection: {err}",
+      importOk: "Imported {n} game(s)",
+      importSkipped: " ({skip} skipped)",
+      importMissingVcode: "Unknown version codes: {codes}"
     }
   };
 
@@ -799,6 +850,8 @@
       b.classList.toggle("active", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    if ($("langZhBtn")) $("langZhBtn").textContent = lang === "en" ? "ZH" : "中文";
+    if ($("guideTabZh")) $("guideTabZh").textContent = lang === "en" ? "Chinese menu" : "中文菜单";
     renderFilterOptions();
   }
 
@@ -858,34 +911,131 @@
     });
   }
 
-  /* ------------------------------------------------------------ persistence */
+  /* ------------------------------------------------------------ persistence (localStorage + IndexedDB for custom ROMs) */
+  var IDB_NAME = "wsc_custom_roms_v1";
+  var IDB_STORE = "roms";
+
+  function newCid() {
+    return "c_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+
+  function openCustomDb() {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === "undefined") { resolve(null); return; }
+      try {
+        var req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: "cid" });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function syncCustomRomsToIdb(customItems) {
+    openCustomDb().then(function (db) {
+      if (!db) return;
+      try {
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        var store = tx.objectStore(IDB_STORE);
+        var keep = Object.create(null);
+        customItems.forEach(function (it) {
+          if (!it._cid) it._cid = newCid();
+          keep[it._cid] = true;
+          store.put({ cid: it._cid, item: it });
+        });
+        var cur = store.openCursor();
+        cur.onsuccess = function (e) {
+          var c = e.target.result;
+          if (c) {
+            if (!keep[c.key]) c.delete();
+            c.continue();
+          }
+        };
+      } catch (e) { /* ignore storage errors */ }
+    });
+  }
+
+  function loadCustomRomsFromIdb() {
+    return openCustomDb().then(function (db) {
+      if (!db) return Object.create(null);
+      return new Promise(function (resolve) {
+        var map = Object.create(null);
+        try {
+          var tx = db.transaction(IDB_STORE, "readonly");
+          var store = tx.objectStore(IDB_STORE);
+          var cur = store.openCursor();
+          cur.onsuccess = function (e) {
+            var c = e.target.result;
+            if (c) {
+              if (c.value && c.value.item) map[c.key] = c.value.item;
+              c.continue();
+            } else {
+              resolve(map);
+            }
+          };
+          cur.onerror = function () { resolve(map); };
+        } catch (e) { resolve(map); }
+      });
+    });
+  }
+
   function itemKey(it) { return (it.master_id || "") + "|" + (it.sha1 || "") + "|" + (it.file || ""); }
 
   function persist() {
+    var customItems = [];
+    var serialized = state.selection.map(function (it) {
+      if (L.isCustom(it)) {
+        if (!it._cid) it._cid = newCid();
+        customItems.push(it);
+        return { custom: true, cid: it._cid, name: it.name };
+      }
+      return { master_id: it.master_id, sha1: it.sha1, name: it.name, nameCustom: !!it.nameCustom };
+    });
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         cart: state.cart,
-        // 自有 ROM 的二进制无法放进 localStorage，仅持久化内置库条目；
-        // 每项各自记录 nameCustom，避免刷新后锁死语言或同游戏多次加入串台。
-        items: state.selection.filter(function (it) { return !L.isCustom(it); }).map(function (it) {
-          return { master_id: it.master_id, sha1: it.sha1, name: it.name, nameCustom: !!it.nameCustom };
-        })
+        sram_kb: effectiveSramKb(),
+        save_mode: state.save_mode,
+        items: serialized
       }));
     } catch (e) { /* storage unavailable: ignore */ }
+    syncCustomRomsToIdb(customItems);
   }
 
   function restoreSelection() {
+    var obj = null;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      var obj = JSON.parse(raw);
-      if (!obj) return;
-      var cart = parseInt(obj.cart, 10);
-      if (L.CART_OPTIONS.indexOf(cart) >= 0) state.cart = cart;
-      var items = Array.isArray(obj.items) ? obj.items : [];
+      if (raw) obj = JSON.parse(raw);
+    } catch (e) { obj = null; }
+    if (!obj) return Promise.resolve();
+    var cart = parseInt(obj.cart, 10);
+    if (L.CART_OPTIONS.indexOf(cart) >= 0) state.cart = cart;
+    var sk = parseInt(obj.sram_kb, 10);
+    if (sk === 256 || sk === 512) state.sram_kb = state.cart === 8 ? 256 : sk;
+    else state.sram_kb = state.cart === 8 ? 256 : 512;
+    if (obj.save_mode === "sram" || obj.save_mode === "flash_pool") state.save_mode = obj.save_mode;
+    var items = Array.isArray(obj.items) ? obj.items : [];
+    var hasCustom = items.some(function (x) { return x && x.custom && x.cid; });
+    var loader = hasCustom ? loadCustomRomsFromIdb() : Promise.resolve(Object.create(null));
+    return loader.then(function (idbMap) {
       var names = [];
       items.forEach(function (x) {
         if (state.selection.length >= L.MAX_GAMES || !x) return;
+        if (x.custom && x.cid) {
+          var saved = idbMap[x.cid];
+          if (!saved || !saved.rom_b64) return;
+          var copy = Object.assign({}, saved);
+          copy._cid = x.cid;
+          copy.name = L.uniqueMenuName(x.name || copy.name || copy.file || "ROM", names);
+          copy.nameCustom = true;
+          state.selection.push(copy);
+          names.push(copy.name);
+          return;
+        }
         var m = state.byId[x.master_id];
         if (!m) return;
         var v = (m.variants || []).filter(function (vv) { return vv.sha1 === x.sha1; })[0];
@@ -897,7 +1047,6 @@
             it.nameCustom = true;
           }
         } else {
-          // 兼容旧版 storage：只有存储名与默认中/英文名都不同才视作自定义改名
           var savedName = x.name || (obj.names && obj.names[itemKey(it)]);
           var defZh = L.uniqueMenuName(m.cn_name || m.en_title || "", names);
           var defEn = L.uniqueMenuName(m.en_title || m.cn_name || "", names);
@@ -909,7 +1058,7 @@
         state.selection.push(it);
         names.push(it.name);
       });
-    } catch (e) { /* ignore invalid stored data */ }
+    });
   }
 
   /* ------------------------------------------------------------ rendering: list */
@@ -1024,7 +1173,10 @@
     $("fIps").className = ip[2] ? "warn" : "";
     $("fIps").textContent = ip[0] + " · " + ip[1];
 
-    $("fRom").innerHTML = esc(T("builtinRom", { kb: v.size_kb })) + '<span class="file-line">' + esc(v.file) + "</span>";
+    var romFileDisp = (isEn() && /[\u4e00-\u9fff]/.test(String(v.file || "")))
+      ? ((m.en_title || "ROM") + ".wsc")
+      : v.file;
+    $("fRom").innerHTML = esc(T("builtinRom", { kb: v.size_kb })) + '<span class="file-line">' + esc(romFileDisp) + "</span>";
 
     var sel = $("variantSelect");
     var selKey = m.id + "|" + state.lang;
@@ -1063,11 +1215,23 @@
   /* ------------------------------------------------------------ selection / cart */
   function renderSpec() {
     var wrap = $("specList");
+    var effSram = effectiveSramKb();
     Array.prototype.forEach.call(wrap.querySelectorAll(".spec-opt"), function (label) {
       var input = label.querySelector("input");
-      label.classList.toggle("active", parseInt(input.value, 10) === state.cart);
-      input.checked = parseInt(input.value, 10) === state.cart;
+      var cMb = parseInt(label.getAttribute("data-cart"), 10);
+      var cSram = parseInt(label.getAttribute("data-sram"), 10);
+      var active = cMb === state.cart && cSram === effSram;
+      label.classList.toggle("active", active);
+      input.checked = active;
     });
+    var poolChk = $("flashPoolToggle");
+    var poolRow = $("flashPoolRow");
+    var supported = state.cart !== 8;
+    if (poolChk) {
+      poolChk.checked = supported && state.save_mode === "flash_pool";
+      poolChk.disabled = !supported;
+    }
+    if (poolRow) poolRow.classList.toggle("disabled", !supported);
   }
 
   function variantOfItem(it) {
@@ -1104,10 +1268,13 @@
   }
 
   function renderEstimate() {
-    var est = L.estimate(state.selection, state.cart, state.lang);
+    var est = L.estimate(state.selection, state.cart, state.lang, estimateOpts());
     $("romFill").style.width = est.rom_pct + "%";
     $("romRow").classList.toggle("bad", !est.rom_ok);
     $("romText").textContent = est.rom_text;
+    if ($("saveLabelEl")) {
+      $("saveLabelEl").textContent = est.save_mode === "flash_pool" ? T("saveLabelPeak") : T("saveLabel");
+    }
     $("saveFill").style.width = est.save_pct + "%";
     $("saveRow").classList.toggle("bad", !est.save_ok);
     $("saveText").textContent = est.save_text;
@@ -1223,19 +1390,19 @@
       showModal({ title: T("modalEmptyTitle"), html: "<p>" + T("emptyExportBody") + "</p>", okText: T("gotIt") });
       return;
     }
-    var est = L.estimate(state.selection, state.cart, state.lang);
+    var est = L.estimate(state.selection, state.cart, state.lang, estimateOpts());
     if (!est.ok) {
       showModal({
         tone: "error",
         title: T("modalCapacityTitle"),
-        html: "<p>" + T("capExportBody", { cart: esc(L.CART_LABELS[state.cart]) }) + "</p>" +
+        html: "<p>" + T("capExportBody", { cart: esc(currentCartLabel()) }) + "</p>" +
           '<div class="err-list">' + est.errors.map(function (e) { return "• " + esc(e); }).join("<br>") + "</div>" +
           '<p style="margin-top:8px">' + T("capHint") + "</p>",
         okText: T("gotIt")
       });
       return;
     }
-    var data = L.buildHandoff(state.selection, state.cart, new Date(), state.lang);
+    var data = L.buildHandoff(state.selection, state.cart, new Date(), state.lang, estimateOpts());
     var fname = T("handoffFile", { cart: state.cart, n: state.selection.length });
     var text = JSON.stringify(data, null, 1);
     downloadText(fname, text);
@@ -1253,7 +1420,7 @@
       title: T("exportTitle"),
       html: "<p>" + T("exportBodyPrefix") + "<b>" + esc(fname) + "</b></p>" +
         '<div class="detail-list">' + T("exportDetail", {
-          n: state.selection.length, cart: esc(L.CART_LABELS[state.cart]),
+          n: state.selection.length, cart: esc(currentCartLabel()),
           rom: round2(est.rom_used_kb / 1024), total: round2(est.rom_total_kb / 1024),
           save: est.save_used_kb, stotal: est.save_total_kb
         }) + "</div>" + extra,
@@ -1283,6 +1450,10 @@
         (cut ? '<span class="pv-cut">' + esc(T("previewLegendCut")) + "</span>" : "") + "</div>";
     }).join("");
     $("previewNames").innerHTML = list;
+    var activeRow = $("previewNames").querySelector(".pv-row.sel");
+    if (activeRow && activeRow.scrollIntoView) {
+      try { activeRow.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
   }
 
   function showPreview() {
@@ -1302,6 +1473,202 @@
   }
 
   function closePreview() { $("previewBackdrop").hidden = true; }
+
+  /* ------------------------------------------------------------ 导入选单（WSC1 选单码 / .wscsel） */
+  function base64ToBytes(b64) {
+    var bin = atob(String(b64 || "").replace(/\s+/g, ""));
+    var u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8;
+  }
+
+  function importSelection() {
+    var hasExisting = state.selection.length > 0;
+    var modeHtml = hasExisting
+      ? '<div class="up-field"><label>' + esc(T("importModeLabel")) + '</label>' +
+        '<div style="display:flex;gap:14px;margin-top:4px">' +
+        '<label style="display:inline-flex;align-items:center;gap:4px;font-weight:normal"><input type="radio" name="impMode" value="replace" checked> ' + esc(T("importModeReplace")) + '</label>' +
+        '<label style="display:inline-flex;align-items:center;gap:4px;font-weight:normal"><input type="radio" name="impMode" value="append"> ' + esc(T("importModeAppend")) + '</label>' +
+        '</div></div>'
+      : "";
+    var importedText = "";
+    showModal({
+      title: T("importTitle"),
+      html:
+        '<p class="up-hint">' + T("importHint") + "</p>" +
+        '<div class="up-field"><label>' + esc(T("importPasteLabel")) + '</label><textarea id="impText" class="code-box" rows="4" placeholder="' + esc(T("importPastePh")) + '"></textarea></div>' +
+        '<div class="up-field"><label>' + esc(T("importFileLabel")) + '</label><input type="file" id="impFile" accept=".wscsel,.json,.txt"></div>' +
+        modeHtml,
+      okText: T("importConfirm"), cancelText: T("cancel")
+    }).then(function (ok) {
+      if (!ok) return;
+      var txt = (importedText || ($("impText") && $("impText").value) || "").trim();
+      if (!txt) { toast(T("importEmpty")); return; }
+      var modeEl = document.querySelector('input[name="impMode"]:checked');
+      var replace = !hasExisting || !modeEl || modeEl.value === "replace";
+      applyImportedText(txt, replace);
+    });
+    var fileEl = $("impFile"), txtEl = $("impText");
+    if (txtEl) {
+      txtEl.addEventListener("input", function () { importedText = txtEl.value; });
+      setTimeout(function () { try { txtEl.focus(); } catch (e) {} }, 30);
+    }
+    if (fileEl) {
+      fileEl.addEventListener("change", function () {
+        var f = fileEl.files && fileEl.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          importedText = String(reader.result || "");
+          if (txtEl) txtEl.value = importedText.length > 6000 ? (importedText.slice(0, 6000) + "\n… (" + f.name + ")") : importedText;
+        };
+        reader.onerror = function () { toast(T("uploadReadFail", { err: "FileReader" })); };
+        reader.readAsText(f, "utf-8");
+      });
+    }
+  }
+
+  function applyImportedText(raw, replace) {
+    var payload = null;
+    if (raw.charAt(0) === "{") {
+      try {
+        var obj = JSON.parse(raw);
+        if (!obj || obj.format !== L.HANDOFF_FORMAT || !Array.isArray(obj.items)) {
+          throw new Error("Invalid .wscsel format");
+        }
+        payload = { kind: "handoff", data: obj };
+      } catch (e) {
+        showModal({ tone: "error", title: T("importTitle"), html: "<p>" + esc(T("importBad", { err: e.message || String(e) })) + "</p>", okText: T("gotIt") });
+        return;
+      }
+    } else {
+      try {
+        payload = { kind: "code", info: L.decodeSelectionCode(raw) };
+      } catch (e) {
+        showModal({ tone: "error", title: T("importTitle"), html: "<p>" + esc(T("importBad", { err: e.message || String(e) })) + "</p>", okText: T("gotIt") });
+        return;
+      }
+    }
+
+    var baseList = replace ? [] : state.selection.slice();
+    var usedNames = baseList.map(function (x) { return x.name; });
+    var added = 0, skipped = 0, missingCodes = [];
+
+    if (payload.kind === "code") {
+      var info = payload.info;
+      var codeLang = info.lang || state.lang;
+      info.vcodes.forEach(function (vc) {
+        if (baseList.length >= L.MAX_GAMES) { skipped++; return; }
+        var hit = state.byVcode[vc];
+        if (!hit) { missingCodes.push(vc); skipped++; return; }
+        var it = L.makeSelectionItem(hit.m, hit.v, null, usedNames, codeLang);
+        baseList.push(it);
+        usedNames.push(it.name);
+        added++;
+      });
+      if (added > 0 && L.CART_OPTIONS.indexOf(info.cart_mb) >= 0 && (replace || info.cart_mb > state.cart)) {
+        state.cart = info.cart_mb;
+      }
+      finishImport(baseList, added, skipped, missingCodes);
+      return;
+    }
+
+    var data = payload.data;
+    var items = data.items || [];
+    var tasks = items.map(function (it) {
+      return Promise.resolve().then(function () {
+        if (!it || typeof it !== "object") return { skip: true };
+        if (it.custom) {
+          if (!it.rom_b64) return { skip: true };
+          var u8 = base64ToBytes(it.rom_b64);
+          if (u8.length < 16 || u8.length > 32 * 1024 * 1024 || u8[u8.length - 16] !== 0xEA) return { skip: true };
+          var det = L.detectSaveFromBytes(u8);
+          if (!det.known || (det.kind !== "SRAM" && det.kind !== "NONE")) return { skip: true };
+          return sha1Hex(u8).then(function (sha1) {
+            var decl = String(it.sha1 || "").trim().toLowerCase();
+            if (decl && sha1 && decl !== sha1) return { skip: true };
+            var isWsc = /wsc$/i.test(String(it.file || "")) || (u8[u8.length - 9] & 1);
+            return {
+              custom: true,
+              opts: {
+                size: u8.length,
+                file: String(it.file || "custom.wsc"),
+                menuName: String(it.menu_name || it.cn_name || it.file || "ROM"),
+                lang: state.lang,
+                system: isWsc ? "WSC" : "WS",
+                sha1: sha1,
+                save: { kind: det.kind, kb: det.kb, byte: det.byte },
+                romB64: it.rom_b64
+              }
+            };
+          });
+        }
+        var m = state.byId[it.master_id];
+        var v = null;
+        if (m) {
+          v = (m.variants || []).filter(function (vv) { return it.sha1 && vv.sha1 === it.sha1; })[0] ||
+              (m.variants || []).filter(function (vv) { return vv.label === it.variant_label; })[0] || null;
+        }
+        if (!v && it.sha1 && state.bySha1[it.sha1]) {
+          m = state.bySha1[it.sha1].m;
+          v = state.bySha1[it.sha1].v;
+        }
+        if (!m || !v) return { skip: true };
+        return { m: m, v: v, menuName: String(it.menu_name || ""), lang: data.lang || state.lang };
+      }).catch(function () { return { skip: true }; });
+    });
+
+    Promise.all(tasks).then(function (resolved) {
+      resolved.forEach(function (r) {
+        if (!r || r.skip || baseList.length >= L.MAX_GAMES) { skipped++; return; }
+        if (r.custom) {
+          var ci = L.makeCustomSelectionItem(Object.assign({}, r.opts, { existingNames: usedNames }));
+          ci.nameCustom = true;
+          ci._cid = newCid();
+          baseList.push(ci);
+          usedNames.push(ci.name);
+          added++;
+          return;
+        }
+        var item = L.makeSelectionItem(r.m, r.v, r.menuName || null, usedNames, r.lang);
+        var defZh = L.uniqueMenuName(r.m.cn_name || r.m.en_title || "", usedNames);
+        var defEn = L.uniqueMenuName(r.m.en_title || r.m.cn_name || "", usedNames);
+        if (r.menuName && item.name !== defZh && item.name !== defEn) item.nameCustom = true;
+        baseList.push(item);
+        usedNames.push(item.name);
+        added++;
+      });
+      var cartMb = parseInt(data.cart_mb, 10);
+      if (added > 0 && L.CART_OPTIONS.indexOf(cartMb) >= 0 && (replace || cartMb > state.cart)) {
+        state.cart = cartMb;
+        var sk = parseInt(data.sram_kb, 10);
+        if (sk === 256 || sk === 512) state.sram_kb = state.cart === 8 ? 256 : sk;
+      }
+      if (added > 0 && (data.save_mode === "sram" || data.save_mode === "flash_pool")) {
+        state.save_mode = data.save_mode;
+      }
+      finishImport(baseList, added, skipped, missingCodes);
+    });
+  }
+
+  function finishImport(newList, added, skipped, missingCodes) {
+    if (added > 0) {
+      state.selection = newList;
+      renderCart();
+      persist();
+    }
+    var msg = T("importOk", { n: added }) + (skipped ? T("importSkipped", { skip: skipped }) : "");
+    if (missingCodes && missingCodes.length) {
+      showModal({
+        tone: added > 0 ? "info" : "error",
+        title: T("importTitle"),
+        html: "<p>" + esc(msg) + "</p><p>" + esc(T("importMissingVcode", { codes: missingCodes.join(", ") })) + "</p>",
+        okText: T("gotIt")
+      });
+    } else {
+      toast(msg);
+    }
+  }
 
   /* ------------------------------------------------------------ 文本选单码（无需传文件） */
   function copyPlainText(text) {
@@ -1341,12 +1708,12 @@
       return;
     }
     var cart = state.cart;
-    var est = L.estimate(state.selection, cart, state.lang);
+    var est = L.estimate(state.selection, cart, state.lang, estimateOpts());
     if (!est.ok) {
       showModal({
         tone: "error",
         title: T("modalCapacityTitle"),
-        html: "<p>" + T("capCodeBody", { cart: esc(L.CART_LABELS[cart]) }) + "</p>" +
+        html: "<p>" + T("capCodeBody", { cart: esc(currentCartLabel()) }) + "</p>" +
           '<div class="err-list">' + est.errors.map(function (e) { return "• " + esc(e); }).join("<br>") + "</div>" +
           '<p style="margin-top:8px">' + T("capHint") + "</p>",
         okText: T("gotIt")
@@ -1369,7 +1736,7 @@
         title: ok ? T("codeCopiedTitle") : T("codeReadyTitle"),
         html: "<p>" + (ok ? T("codeCopiedBody") : T("codeReadyBody")) + "</p>" +
           '<textarea class="code-box" id="codeBox" readonly rows="4" spellcheck="false">' + esc(code) + "</textarea>" +
-          '<div class="detail-list">' + T("codeModalDetail", { n: state.selection.length, cart: esc(L.CART_LABELS[cart]) }) + "</div>" + renameHtml,
+          '<div class="detail-list">' + T("codeModalDetail", { n: state.selection.length, cart: esc(currentCartLabel()) }) + "</div>" + renameHtml,
         okText: T("okay")
       });
       setTimeout(function () {
@@ -1385,17 +1752,28 @@
     var filter = $("filterSelect");
 
     var spec = $("specList");
-    spec.innerHTML = L.CART_OPTIONS.map(function (c) {
-      return '<label class="spec-opt"><input type="radio" name="cart" value="' + c + '"><span>' + esc(L.CART_LABELS[c]) + "</span></label>";
+    spec.innerHTML = L.CART_SPECS.map(function (sp) {
+      return '<label class="spec-opt" data-cart="' + sp.cart + '" data-sram="' + sp.sram_kb + '">' +
+        '<input type="radio" name="cart" value="' + sp.cart + '" data-sram="' + sp.sram_kb + '">' +
+        '<span class="spec-mb">' + esc(sp.mb) + '</span>' +
+        '<span class="spec-sub">' + esc(sp.sub) + '</span></label>';
     }).join("");
     spec.addEventListener("change", function (e) {
       var t = e.target;
       if (t && t.name === "cart") {
         state.cart = parseInt(t.value, 10);
+        state.sram_kb = parseInt(t.getAttribute("data-sram"), 10) || (state.cart === 8 ? 256 : 512);
         renderCart();
         persist();
       }
     });
+    if ($("flashPoolToggle")) {
+      $("flashPoolToggle").addEventListener("change", function () {
+        state.save_mode = $("flashPoolToggle").checked ? "flash_pool" : "sram";
+        renderCart();
+        persist();
+      });
+    }
 
     var searchInput = $("searchInput");
     searchInput.addEventListener("input", function () {
@@ -1468,6 +1846,7 @@
     $("exportBtn").addEventListener("click", exportHandoff);
     $("codeBtn").addEventListener("click", copySelectionCode);
     $("previewBtn").addEventListener("click", showPreview);
+    if ($("importSelBtn")) $("importSelBtn").addEventListener("click", importSelection);
     $("previewClose").addEventListener("click", closePreview);
     $("previewDone").addEventListener("click", closePreview);
     $("previewBackdrop").addEventListener("click", function (e) { if (e.target === $("previewBackdrop")) closePreview(); });
@@ -1477,7 +1856,21 @@
       renderPreviewCanvas(parseInt(row.getAttribute("data-pidx"), 10));
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && $("previewBackdrop") && !$("previewBackdrop").hidden) closePreview();
+      if (!$("previewBackdrop") || $("previewBackdrop").hidden) return;
+      if (e.key === "Escape") { closePreview(); return; }
+      var total = state.selection.length;
+      if (!total) return;
+      var next = null;
+      if (e.key === "ArrowDown") next = Math.min(total - 1, previewSelectedIdx + 1);
+      else if (e.key === "ArrowUp") next = Math.max(0, previewSelectedIdx - 1);
+      else if (e.key === "ArrowRight") next = Math.min(total - 1, previewSelectedIdx + 9);
+      else if (e.key === "ArrowLeft") next = Math.max(0, previewSelectedIdx - 9);
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = total - 1;
+      if (next !== null && next !== previewSelectedIdx) {
+        e.preventDefault();
+        renderPreviewCanvas(next);
+      }
     });
     $("removeSelBtn").addEventListener("click", removeSelectedFromSelection);
     $("clearSelBtn").addEventListener("click", clearSelection);
@@ -1529,19 +1922,26 @@
       state.masters = db.masters || [];
       state.totalVariants = 0;
       state.byId = Object.create(null);
+      state.bySha1 = Object.create(null);
+      state.byVcode = Object.create(null);
       state.masters.forEach(function (m) {
         state.byId[m.id] = m;
+        (m.variants || []).forEach(function (v) {
+          if (v.sha1) state.bySha1[v.sha1] = { m: m, v: v };
+          if (v.vcode) state.byVcode[String(v.vcode).toUpperCase()] = { m: m, v: v };
+        });
         state.totalVariants += (m.variants || []).length;
       });
       buildStaticUI();
-      restoreSelection();
-      applyLanguage();
-      if (isEn() && state.sortCol === "cn") state.sortCol = "en";
-      renderList();
-      renderDetail();
-      renderCart();
-      $("loading").hidden = true;
-      $("app").hidden = false;
+      return restoreSelection().then(function () {
+        applyLanguage();
+        if (isEn() && state.sortCol === "cn") state.sortCol = "en";
+        renderList();
+        renderDetail();
+        renderCart();
+        $("loading").hidden = true;
+        $("app").hidden = false;
+      });
     }).catch(function (err) {
       $("loadingText").innerHTML =
         '<div class="load-error">' + esc(T("loadFailTitle")) + "</div>" +

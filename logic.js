@@ -16,7 +16,21 @@
     64: "64MB Flash + 512KB SRAM",
     128: "128MB Flash + 512KB SRAM"
   };
+  var CART_SPECS = [
+    { cart: 8,   sram_kb: 256, mb: "8 MB",   sub: "256K SRAM", label: "8MB Flash + 256KB SRAM" },
+    { cart: 32,  sram_kb: 512, mb: "32 MB",  sub: "512K SRAM", label: "32MB Flash + 512KB SRAM" },
+    { cart: 64,  sram_kb: 256, mb: "64 MB",  sub: "256K SRAM", label: "64MB Flash + 256KB SRAM" },
+    { cart: 64,  sram_kb: 512, mb: "64 MB",  sub: "512K SRAM", label: "64MB Flash + 512KB SRAM" },
+    { cart: 128, sram_kb: 256, mb: "128 MB", sub: "256K SRAM", label: "128MB Flash + 256KB SRAM" },
+    { cart: 128, sram_kb: 512, mb: "128 MB", sub: "512K SRAM", label: "128MB Flash + 512KB SRAM" }
+  ];
   var CART_OPTIONS = [8, 32, 64, 128];
+
+  function r12SectorsForSaveKb(saveKb) {
+    var kb = num(saveKb, 0);
+    if (kb <= 0) return 0;
+    return Math.floor(Math.max(32, kb) / 64) + 1;
+  }
 
   function num(v, d) {
     var n = Number(v);
@@ -131,6 +145,10 @@
   /* ---------------- save / IPS helpers ---------------- */
   function variantEffectiveSave(v) {
     v = v || {};
+    if (v.eff_save_kind) {
+      var ek = String(v.eff_save_kind);
+      return [ek, ek === "SRAM" ? num(v.eff_save_kb, 0) : 0];
+    }
     if (v.is_eeprom && v.patch && (v.ips_status === "ok" || v.ips_status === "unverified")) {
       var m = String(v.ips_after || v.save || "").match(/SRAM\s*(\d+)\s*KB/);
       if (m) return ["SRAM", parseInt(m[1], 10)];
@@ -225,14 +243,32 @@
     return -1;
   }
 
-  function estimate(items, cart, lang) {
+  function estimate(items, cart, lang, opts) {
     cart = parseInt(cart, 10);
     items = items || [];
+    opts = opts || {};
+    var en = isEn(lang);
+    var r12 = opts.save_mode === "flash_pool" && (cart === 32 || cart === 64 || cart === 128);
+    var physSramKb = (opts.sram_kb === 256 || opts.sram_kb === 512) ? opts.sram_kb : (cart === 8 ? 256 : 512);
     var slots = cart * 2;
     var used = new Array(slots).fill(false);
     used[slots - 1] = true;
-    if (cart === 64 || cart === 128) used[slots - 2] = true;
-    if (cart === 64) used[slots - 3] = true;
+
+    var sramGames = items.filter(function (g) { return g.save_kind === "SRAM" && num(g.save_kb) > 0; });
+    var poolSecs = 0;
+    var poolSlots512k = 0;
+    if (r12) {
+      var saveSecs = 0;
+      for (var rs = 0; rs < sramGames.length; rs++) saveSecs += r12SectorsForSaveKb(sramGames[rs].save_kb);
+      poolSecs = saveSecs + 1;
+      poolSlots512k = Math.floor((poolSecs + 3) / 4);
+      if (poolSlots512k < 63) {
+        for (var pk = 1; pk <= poolSlots512k; pk++) used[slots - 1 - pk] = true;
+      }
+    } else {
+      if (cart === 64 || cart === 128) used[slots - 2] = true;
+      if (cart === 64) used[slots - 3] = true;
+    }
 
     var over32 = false;
     var over16 = false;
@@ -244,25 +280,81 @@
     over16 = !over32 && over16 && cart !== 128;
 
     var romOk = !over32 && (cart === 128 || !over16);
+    if (r12 && poolSlots512k >= 63) romOk = false;
     var byRom = items.slice().sort(function (a, b) { return num(b.rom_slots) - num(a.rom_slots); });
     for (var i = 0; i < byRom.length; i++) {
       var sp = num(byRom[i].rom_slots);
       if (sp <= 0 || allocateAligned(used, sp, 0) < 0) romOk = false;
     }
 
+    var totalSlots = 0;
+    for (var t = 0; t < items.length; t++) totalSlots += Math.max(0, num(items[t].rom_slots));
+
+    if (r12) {
+      var maxSingle = 0;
+      for (var m = 0; m < sramGames.length; m++) {
+        var sk = Math.max(32, num(sramGames[m].save_kb));
+        if (sk > maxSingle) maxSingle = sk;
+      }
+      var r12SaveOk = maxSingle <= physSramKb;
+      var r12RomUsedKb = totalSlots * 512;
+      var r12RomTotalKb = Math.max(512, (slots - 1 - poolSlots512k) * 512);
+      var poolMb = poolSlots512k * 0.5;
+      var r12RomText;
+      if (over32) {
+        romOk = false;
+        r12RomText = en ? "Single ROM exceeds 32MB max" : "单个 ROM 超过 32MB 上限";
+      } else if (over16) {
+        romOk = false;
+        r12RomText = en ? "Over 16MB — choose the 128MB cart" : "超过 16MB 请选 128MB 卡";
+      } else {
+        r12RomText = fmtNum(r12RomUsedKb / 1024) + " / " + fmtNum(r12RomTotalKb / 1024) + " MB (+" + fmtNum(poolMb) + "M)";
+        if (!romOk) r12RomText += en ? "  ⚠ Not enough space" : "  ⚠ 空间不足";
+      }
+      var r12SaveText = maxSingle + "/" + physSramKb + " KB · " + sramGames.length + (en ? " saves" : " 款");
+      var r12Errors = [];
+      if (over32) {
+        r12Errors.push(en ? "A single ROM exceeds 32MB and is not supported by hardware" : "单个 ROM 超过 32MB，合卡硬件不支持");
+      } else if (over16) {
+        r12Errors.push(en ? "A single ROM exceeds 16MB; choose the 128MB cartridge" : "单个 ROM 超过 16MB，请选择 128MB 卡型");
+      } else if (!romOk) {
+        r12Errors.push(en ? ("Not enough ROM space: used " + fmtNum(r12RomUsedKb / 1024) + "MB, available " + fmtNum(r12RomTotalKb / 1024) + "MB")
+                          : ("ROM 空间不足：已用 " + fmtNum(r12RomUsedKb / 1024) + "MB，可用 " + fmtNum(r12RomTotalKb / 1024) + "MB"));
+      }
+      if (!r12SaveOk) {
+        r12Errors.push(en ? ("Single game save (" + maxSingle + "KB) exceeds physical SRAM (" + physSramKb + "KB)")
+                          : ("单款游戏存档（" + maxSingle + "KB）超过物理 SRAM（" + physSramKb + "KB）"));
+      }
+      return {
+        cart: cart,
+        save_mode: "flash_pool",
+        pool_secs: poolSecs,
+        pool_kb: poolSlots512k * 512,
+        rom_used_kb: r12RomUsedKb,
+        rom_total_kb: r12RomTotalKb,
+        rom_ok: romOk,
+        save_used_kb: maxSingle,
+        save_total_kb: physSramKb,
+        save_ok: r12SaveOk,
+        ok: romOk && r12SaveOk,
+        rom_pct: Math.min(100, r12RomUsedKb * 100 / r12RomTotalKb),
+        save_pct: Math.min(100, maxSingle * 100 / physSramKb),
+        rom_text: r12RomText,
+        save_text: r12SaveText,
+        errors: r12Errors
+      };
+    }
+
     var unit = cart === 8 ? 64 : 32;
-    var slotCount = cart === 8 ? 4 : 16;
+    var slotCount = cart === 8 ? 4 : (physSramKb === 256 ? 8 : 16);
     var sused = new Array(slotCount).fill(false);
     var saveOk = true;
-    var sramGames = items.filter(function (g) { return g.save_kind === "SRAM" && num(g.save_kb) > 0; });
     var bySave = sramGames.slice().sort(function (a, b) { return num(b.save_kb) - num(a.save_kb); });
     for (var s = 0; s < bySave.length; s++) {
       var span = Math.floor(Math.max(num(bySave[s].save_kb), unit) / unit);
       if (span <= 0 || allocateAligned(sused, span, 0) < 0) saveOk = false;
     }
 
-    var totalSlots = 0;
-    for (var t = 0; t < items.length; t++) totalSlots += Math.max(0, num(items[t].rom_slots));
     var romKb = (1 + totalSlots) * 512;
     var saveKb = 0;
     for (var u = 0; u < sramGames.length; u++) saveKb += Math.max(num(sramGames[u].save_kb), unit);
@@ -277,7 +369,6 @@
     }
     var saveTotalKb = slotCount * unit;
 
-    var en = isEn(lang);
     var romText;
     if (over32) {
       romOk = false;
@@ -311,6 +402,7 @@
 
     return {
       cart: cart,
+      save_mode: "sram",
       rom_used_kb: romUsedKb,
       rom_total_kb: romTotalKb,
       rom_ok: romOk,
@@ -523,9 +615,11 @@
       p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   }
 
-  function buildHandoff(selection, cart, now, lang) {
+  function buildHandoff(selection, cart, now, lang, opts) {
     cart = parseInt(cart, 10);
-    var est = estimate(selection, cart);
+    opts = opts || {};
+    var est = estimate(selection, cart, lang, opts);
+    var effMode = est.save_mode || "sram";
     var items = selection.map(function (it, i) {
       var row = {
         order: i + 1,
@@ -558,8 +652,9 @@
       lang: lang === "en" ? "en" : "zh",
       created: localIso(now || new Date()),
       cart_mb: cart,
-      cart_label: CART_LABELS[cart],
+      cart_label: cart + "MB Flash + " + est.save_total_kb + "KB SRAM",
       sram_kb: est.save_total_kb,
+      save_mode: effMode,
       count: selection.length,
       estimate: {
         rom_used_kb: est.rom_used_kb,
@@ -638,6 +733,46 @@
     return CODE_PREFIX + "-" + cart + (en ? "-EN" : "") + "-" + payload + "-" + check;
   }
 
+  function normCodeChars(text) {
+    var s = String(text || "").toUpperCase().replace(/\s+/g, "");
+    var out = "";
+    for (var i = 0; i < s.length; i++) {
+      var ch = s.charAt(i);
+      if (ch === "I" || ch === "L") ch = "1";
+      else if (ch === "O") ch = "0";
+      if (CODE_ALPHABET.indexOf(ch) < 0) throw new Error("选单码包含无法识别的字符：" + s.charAt(i));
+      out += ch;
+    }
+    return out;
+  }
+
+  function decodeSelectionCode(text) {
+    var raw = String(text || "").replace(/\s+/g, "").toUpperCase();
+    if (!raw) throw new Error("选单码为空");
+    if (raw.indexOf(CODE_PREFIX + "-") !== 0) throw new Error("不是 WSC1 选单码（应以 WSC1- 开头）");
+    var parts = raw.split("-");
+    if (parts.length < 4) throw new Error("选单码不完整，可能复制时缺了一段");
+    var cart = parseInt(parts[1], 10);
+    if (!/^\d+$/.test(parts[1]) || CART_OPTIONS.indexOf(cart) < 0) {
+      throw new Error("选单码中的卡型无法识别");
+    }
+    var en = parts.length >= 5 && parts[2] === "EN";
+    var payloadParts = en ? parts.slice(3, -1) : parts.slice(2, -1);
+    var check = normCodeChars(parts[parts.length - 1]);
+    if (check.length !== 4) throw new Error("选单码末尾的校验段不完整");
+    var payload = normCodeChars(payloadParts.join(""));
+    if (!payload) throw new Error("选单码中没有游戏条目");
+    if (payload.length % 3 !== 0) throw new Error("选单码长度不正确，可能复制不完整");
+    var vcodes = [];
+    for (var i = 0; i < payload.length; i += 3) vcodes.push(payload.slice(i, i + 3));
+    if (vcodes.length > MAX_GAMES) throw new Error("选单码包含超过 " + MAX_GAMES + " 个游戏，超出合卡上限");
+    var body = (en ? "1-" + cart + "-en-" + payload : "1-" + cart + "-" + payload);
+    if (codeIndexToStr(crc32Ascii(body) & 0xFFFFF, 4) !== check) {
+      throw new Error("选单码校验失败，可能复制不完整或被改动");
+    }
+    return { cart_mb: cart, lang: en ? "en" : "zh", vcodes: vcodes, count: vcodes.length };
+  }
+
   /* ---------------- filtering / sorting ---------------- */
   var FILTERS = ["全部游戏", "仅 WS 黑白", "仅 WSC 彩色", "汉化版", "英化版", "自制游戏", "程序/工具"];
 
@@ -687,7 +822,7 @@
   function saveSortKb(master, variant) {
     var eff = variantEffectiveSave(variant);
     if (eff[0] === "SRAM") return eff[1] || 0;
-    if (eff[0] === "EEPROM") return num(variant.save_kb, 0);
+    if (eff[0] === "EEPROM") return num(variant.orig_save_kb != null ? variant.orig_save_kb : variant.save_kb, 0);
     return 0;
   }
 
@@ -737,7 +872,9 @@
     HANDOFF_FORMAT: HANDOFF_FORMAT,
     MAX_GAMES: MAX_GAMES,
     CART_LABELS: CART_LABELS,
+    CART_SPECS: CART_SPECS,
     CART_OPTIONS: CART_OPTIONS,
+    r12SectorsForSaveKb: r12SectorsForSaveKb,
     FILTERS: FILTERS,
     utf8Len: utf8Len,
     utf8Slice: utf8Slice,
@@ -768,6 +905,7 @@
     localIso: localIso,
     buildHandoff: buildHandoff,
     encodeSelectionCode: encodeSelectionCode,
+    decodeSelectionCode: decodeSelectionCode,
     matchesFilter: matchesFilter,
     filterMasters: filterMasters,
     cnNameLetter: cnNameLetter,

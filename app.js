@@ -119,7 +119,7 @@
       removeSelBtn: "移出选中",
       clearSelBtn: "清空选单",
       exportHint: "聊天工具不方便传文件？点「复制选单码」，把 <b>WSC1-…</b> 纯文本选单码粘贴发给作者，作者在合卡工具「导入选单数据…」粘贴即可导入。也可以生成 <b>.wscsel</b> 交接文件。",
-      footer: "WSC 游戏库 · 网页版：214 款游戏 / 487 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。\n    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 250 款。",
+      footer: "WSC 游戏库 · 网页版：214 款游戏 / 512 个版本的数据、封面与 IPS 信息均随页面在线提供，无需安装或本机 ROM。\n    选定游戏并确认容量后生成 <b>.wscsel</b> 交接文件，或点「复制选单码」把纯文本 <b>WSC1-…</b> 发给作者即可制作合卡；选单最多 250 款。",
       cancel: "取消",
       ok: "确定",
       gotIt: "知道了",
@@ -336,7 +336,7 @@
       removeSelBtn: "Remove checked",
       clearSelBtn: "Clear selection",
       exportHint: "Chat tools won't send files? Click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author, who pastes it into “Import selection data…” in the multicart tool. You can also generate a <b>.wscsel</b> handoff file.",
-      footer: "WSC Game Library · Web edition: data for 214 games / 487 versions, covers and IPS info are served online — no install or local ROMs needed.\n    Once your selection fits the limits, generate a <b>.wscsel</b> handoff file or click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author to build your cartridge. Up to 250 games per selection.",
+      footer: "WSC Game Library · Web edition: data for 214 games / 512 versions, covers and IPS info are served online — no install or local ROMs needed.\n    Once your selection fits the limits, generate a <b>.wscsel</b> handoff file or click <b>Copy selection code</b> and send the plain-text <b>WSC1-…</b> code to the author to build your cartridge. Up to 250 games per selection.",
       cancel: "Cancel",
       ok: "OK",
       gotIt: "Got it",
@@ -873,7 +873,7 @@
     });
     var heroSub = $("heroSub");
     if (heroSub) {
-      heroSub.innerHTML = T("heroSub", { titles: state.masters.length || 214, variants: state.totalVariants || 487 });
+      heroSub.innerHTML = T("heroSub", { titles: state.masters.length || 214, variants: state.totalVariants || 512 });
     }
     Array.prototype.forEach.call(document.querySelectorAll("#langSwitch button"), function (b) {
       var on = b.getAttribute("data-lang") === lang;
@@ -2102,7 +2102,7 @@
           '<p>点击「<b>导入选单…</b>」，粘贴之前的 <code>WSC1-…</code> 选单码或选择 <code>.wscsel</code> 文件，可选择「覆盖当前选单」或「追加到末尾」。</p>',
         faq:
           '<div class="manual-faq">' +
-            '<div class="manual-faq-item"><div class="manual-faq-q">Q1：网页版需要安装软件或准备 ROM 吗？</div><div class="manual-faq-a">不需要。内置 214 款游戏 / 487 个版本的封面、容量、存档和 IPS 信息均随网页加载，直接在线选单即可。</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q1：网页版需要安装软件或准备 ROM 吗？</div><div class="manual-faq-a">不需要。内置 214 款游戏 / 512 个版本的封面、容量、存档和 IPS 信息均随网页加载，直接在线选单即可。</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q2：按了 Y1+Y2+Y3+Y4+START 没反应怎么办？</div><div class="manual-faq-a">先确认该游戏是否标有「<b>无IGR</b>」标签（或当前所选版本不支持，如《口袋战士》汉化版）；也请确认四颗 Y 键与 START 是<b>同时按住</b>。无 IGR 游戏请使用「游戏内存档 → 关机 → 开机回菜单自动写 Flash」的方法。</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q3：为什么切换中文 / 英文界面后，有些选单名字没跟着变？</div><div class="manual-faq-a">未手工改名的库内游戏会随界面语言自动切换；一旦双击自定义改名，或属于上传的自有 ROM，名字就会固定为你填写的内容。</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q4：同一款游戏想同时保留日版和汉化版可以吗？</div><div class="manual-faq-a">可以。在右侧详情卡切换不同版本后分别加入选单即可，系统会自动加上 <code>#2</code> 后缀避免重名。</div></div>' +
@@ -2190,7 +2190,7 @@
           '<p>Click <b>Import selection…</b> and paste a <code>WSC1-…</code> code or choose a <code>.wscsel</code> file to replace or append to your current list.</p>',
         faq:
           '<div class="manual-faq">' +
-            '<div class="manual-faq-item"><div class="manual-faq-q">Q1: Do I need to install anything or provide ROMs?</div><div class="manual-faq-a">No. Metadata, covers, save info, and IPS statuses for all 214 games / 487 variants are built into this page.</div></div>' +
+            '<div class="manual-faq-item"><div class="manual-faq-q">Q1: Do I need to install anything or provide ROMs?</div><div class="manual-faq-a">No. Metadata, covers, save info, and IPS statuses for all 214 games / 512 variants are built into this page.</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q2: Why didn’t Y1+Y2+Y3+Y4+START reset my game?</div><div class="manual-faq-a">Check whether the game/version has a <b>No IGR</b> badge (e.g. Pocket Fighter CN patch), and make sure all four Y buttons and START are pressed <b>simultaneously</b>. For No-IGR games, simply save → power OFF → power ON.</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q3: Why didn’t some selection names change when I switched language?</div><div class="manual-faq-a">Library titles follow the UI language until you double-click rename them; custom names and uploaded ROMs keep the exact name you entered.</div></div>' +
             '<div class="manual-faq-item"><div class="manual-faq-q">Q4: Can I add two versions of the same game?</div><div class="manual-faq-a">Yes. Switch the version on the right and add each one; duplicates automatically receive a <code>#2</code> suffix.</div></div>' +

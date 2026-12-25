@@ -7,7 +7,7 @@
   <meta name="description" content="WonderSwan / WonderSwan Color 游戏库在线选单：查看 214 款游戏的封面、中文名、英文名、容量与存档格式，支持四种卡带规格容量预估，并生成合卡交接文件。">
   <meta name="theme-color" content="#1b2742">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b2742'/%3E%3Crect x='13' y='21' width='38' height='22' rx='5' fill='%234f7dff'/%3E%3Ccircle cx='22' cy='47' r='3' fill='%23fff'/%3E%3Ccircle cx='42' cy='47' r='3' fill='%23fff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=20261225r12v10">
+  <link rel="stylesheet" href="styles.css?v=20261225r12v11">
 </head>
 <body>
   <header class="hero">
@@ -27,6 +27,9 @@
       </div>
       <div class="hero-side">
         <div class="hero-actions">
+          <button class="manual-btn bf-hero-btn" id="bfOpenBtn" type="button" data-i18n-title="bfOpenBtnTitle" title="打开 BootFriend 开机动画与 .bfb 工具箱">
+            <span class="manual-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M6 15l4-4 3 3 4-5 1 2"/></svg></span><span data-i18n="bfOpenBtn">BootFriend</span>
+          </button>
           <button class="manual-btn" id="manualBtn" type="button" data-i18n-title="manualBtnTitle" title="查看详细使用说明与 IGR 组合键">
             <span class="manual-ico" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span data-i18n="manualBtn">使用说明</span>
           </button>
@@ -288,11 +291,112 @@
     </div>
   </div>
 
+  <div class="manual-backdrop" id="bfBackdrop" hidden>
+    <div class="manual-card bf-modal-card" role="dialog" aria-modal="true" aria-labelledby="bfModalTitle">
+      <div class="manual-head">
+        <div>
+          <h3 id="bfModalTitle" data-i18n="bfModalTitle">BootFriend 工具箱 · 开机动画与 Multiboot</h3>
+          <p class="manual-subtitle" data-i18n="bfModalSub">纯前端本地处理，不上传任何文件 · 支持 2KB .eeprom 预览/制作、.bfb 校验与 WebSerial 直推</p>
+        </div>
+        <button class="preview-close" id="bfCloseBtn" type="button" aria-label="关闭" data-i18n-aria="closeLabel">×</button>
+      </div>
+      <div class="manual-tabs" id="bfWebTabs" role="tablist">
+        <button type="button" class="manual-tab active" data-bfw-tab="splash" data-i18n="bfTabSplash">开机动画</button>
+        <button type="button" class="manual-tab" data-bfw-tab="bfb" data-i18n="bfTabBfb">.bfb 与 WebSerial</button>
+        <button type="button" class="manual-tab" data-bfw-tab="guide" data-i18n="bfTabGuide">安装器与安全</button>
+      </div>
+      <div class="manual-body bf-web-body">
+        <div class="bfw-panel" id="bfwPanel-splash">
+          <div class="bfw-grid">
+            <div class="bfw-box">
+              <div class="bfw-lcd"><canvas id="bfwCanvas" width="224" height="144"></canvas></div>
+              <div class="bfw-row">
+                <button type="button" class="btn small primary" id="bfwPlayBtn" data-i18n="bfPlayAnim">▶ 播放动画</button>
+                <button type="button" class="btn small" id="bfwDemoWsc">WSC Demo</button>
+                <button type="button" class="btn small" id="bfwDemoHua">HUALAZIMO7</button>
+              </div>
+              <div class="bfw-meter-top"><span data-i18n="bfSpaceLbl">EEPROM 占用</span><span id="bfwSpaceText">0 / 1920 B</span></div>
+              <div class="bfw-meter"><div class="bfw-meter-fill" id="bfwSpaceFill"></div></div>
+              <div class="bfw-meta" id="bfwMeta">—</div>
+              <div class="bfw-pals" id="bfwPals"></div>
+              <div class="bfw-warn" id="bfwWarn" hidden></div>
+            </div>
+            <div class="bfw-box">
+              <div class="bfw-row">
+                <label class="btn small bfw-file"><span data-i18n="bfPickEeprom">打开 .eeprom 文件</span><input type="file" id="bfwEepromInput" accept=".eeprom,.bin" hidden></label>
+                <label class="btn small bfw-file"><span data-i18n="bfPickImg">上传图片转开机画面</span><input type="file" id="bfwImgInput" accept="image/*" hidden></label>
+              </div>
+              <div class="bfw-form">
+                <label><span data-i18n="bfColorMode">色深模式</span><select id="bfwBpp"><option value="2">2bpp (4 色)</option><option value="1">1bpp (2 色)</option></select></label>
+                <label><span data-i18n="bfGridSize">目标尺寸</span><select id="bfwSize"><option value="64x64">64×64 (8×8 tiles)</option><option value="96x48">96×48 (12×6 tiles)</option><option value="112x40" selected>112×40 (14×5 tiles)</option><option value="128x48">128×48 (16×6 tiles)</option><option value="160x32">160×32 (20×4 tiles)</option></select></label>
+                <label><span data-i18n="bfStartFrame">起始帧 (0–255)</span><input type="number" id="bfwStartFrame" min="0" max="255" value="24"></label>
+                <label><span data-i18n="bfEndFrame">结束帧 (0–255)</span><input type="number" id="bfwEndFrame" min="0" max="255" value="160"></label>
+                <label><span data-i18n="bfAnimMode">动态效果 (V30MZ)</span><select id="bfwAnimMode"><option value="slide_y" selected>纵向滑入 (SCR1_Y)</option><option value="slide_x">横向飞入 (SCR1_X)</option><option value="bounce">轻轻弹跳 (SCR1_Y)</option><option value="pulse">色板闪烁 (0xFE02)</option><option value="none">静态</option></select></label>
+                <label><span data-i18n="bfSoundPreset">原生开机音效</span><select id="bfwSoundPreset"><option value="digivice">暴龙机 · D-Ark 刷卡音</option><option value="digivice_evo">暴龙机 · 初代进化音</option><option value="digivice_battle">暴龙机 · 战斗警报</option><option value="digivice_hatch">暴龙机 · 数码蛋孵化</option><option value="chime" selected>经典上扬 (Chime)</option><option value="fanfare">复古号角 (Fanfare)</option><option value="blip">清脆叮咚 (Blip)</option><option value="none">静音</option></select></label>
+              </div>
+              <label class="bfw-chk"><input type="checkbox" id="bfwKeepBase" checked> <span data-i18n="bfKeepBase">保留已打开 .eeprom 的 0x00–0x7F 原机信息</span></label>
+              <div class="bfw-row" style="margin-top:12px">
+                <button type="button" class="btn primary" id="bfwDownloadEeprom" data-i18n="bfDownloadEeprom">下载 2KB .eeprom</button>
+              </div>
+              <div class="bfw-callout warn" data-i18n="bfSafetyShort">⚠️ 仅限 WonderSwan Color / SwanCrystal（黑白 WS 不支持自定义开机画面）。刷写前务必先用 BootFriend 备份原机 2KB 内部 EEPROM！</div>
+            </div>
+          </div>
+        </div>
+        <div class="bfw-panel" id="bfwPanel-bfb" hidden>
+          <div class="bfw-grid">
+            <div class="bfw-box">
+              <h4 data-i18n="bfBfbTitle">.bfb 文件校验与封装</h4>
+              <div class="bfw-row">
+                <label class="btn small bfw-file"><span data-i18n="bfPickBfb">选择 .bfb 校验</span><input type="file" id="bfwBfbInput" accept=".bfb,.bin,*" hidden></label>
+                <label class="btn small bfw-file"><span data-i18n="bfPickRaw">.bin → 封装 .bfb</span><input type="file" id="bfwRawInput" accept=".bin,.rom,*" hidden></label>
+              </div>
+              <div class="bfw-form">
+                <label><span data-i18n="bfLoadAddr">加载地址 (Hex)</span><input type="text" id="bfwLoadAddr" value="0x6800"></label>
+                <div style="display:flex;align-items:flex-end"><button type="button" class="btn small primary" id="bfwDownloadBfb" disabled data-i18n="bfDownloadBfb">下载 .bfb</button></div>
+              </div>
+              <div class="bfw-meta" id="bfwBfbMeta">—</div>
+              <div class="bfw-warn" id="bfwBfbWarn" hidden></div>
+            </div>
+            <div class="bfw-box">
+              <h4 data-i18n="bfSerialTitle">WebSerial 串口直推实机</h4>
+              <p class="bfw-note" id="bfwSerialSupport"></p>
+              <div class="bfw-form">
+                <label><span data-i18n="bfBaud">波特率</span><select id="bfwBaud"><option value="38400" selected>38400</option><option value="9600">9600</option><option value="57600">57600</option><option value="115200">115200</option></select></label>
+                <div style="display:flex;align-items:flex-end"><button type="button" class="btn small primary" id="bfwSendSerial" data-i18n="bfSendSerial">连接串口并推送</button></div>
+              </div>
+              <div class="bfw-log" id="bfwSerialLog">Ready.</div>
+            </div>
+          </div>
+        </div>
+        <div class="bfw-panel" id="bfwPanel-guide" hidden>
+          <div class="bfw-callout info" data-i18n-html="bfGuideInfo">
+            <b>什么是 BootFriend？</b><br>
+            BootFriend（<code>asiekierka/ws-bootfriend</code>，作者 asie）是针对 <b>WonderSwan Color / SwanCrystal</b> 的增强启动补丁，支持：自定义开机画面、串口 Multiboot（<code>.bfb</code>）、备份内部 Boot ROM（IPL）、EEPROM 备份/恢复/救砖，以及启动 Pocket Challenge V2 卡带。
+          </div>
+          <div class="bfw-callout info" data-i18n-html="bfGuideSteps">
+            <b>推荐安全流程：</b><br>
+            1. 将官方 BootFriend Installer（<code>.wsc</code>）通过本网页「上传自有 ROM」加入合卡选单，或单独使用。<br>
+            2. 在实机上运行 Installer，<b>第一步先备份原机 2KB 内部 EEPROM</b>。<br>
+            3. 在本工具「开机动画」标签页打开原机备份（保留 0x00–0x7F），制作自定义画面并下载新的 <code>.eeprom</code>。
+          </div>
+          <div class="bfw-callout warn" data-i18n-html="bfGuideWarn">
+            <b>⚠️ 风险提示：</b>本网页只做纯前端本地解析/生成/串口传输，不会擅自修改硬件。错误刷写内部 EEPROM 可能导致无法正常开机，需用外部 EEPROM 编程夹恢复；请务必先备份！
+          </div>
+        </div>
+      </div>
+      <div class="manual-foot">
+        <span data-i18n="bfFoot">参考开源项目：asiekierka/ws-bootfriend · asie/splashbuilder</span>
+        <button class="btn primary" id="bfDoneBtn" type="button" data-i18n="gotIt">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <div class="igr-tooltip" id="igrTooltip" role="tooltip" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="logic.js?v=20261225r12v10"></script>
-  <script src="preview.js?v=20261225r12v10"></script>
-  <script src="app.js?v=20261225r12v10"></script>
+  <script src="logic.js?v=20261225r12v11"></script>
+  <script src="preview.js?v=20261225r12v11"></script>
+  <script src="bootfriend.js?v=20261225r12v11"></script>
+  <script src="app.js?v=20261225r12v11"></script>
 </body>
 </html>

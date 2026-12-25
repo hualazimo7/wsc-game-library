@@ -238,6 +238,38 @@
       howName3: "名字受实机限制：最多 <b>31 字节</b>（中文约 10 字）且不超过屏幕一行约 <b>200px</b> 宽度；超长会自动按字节/像素截断，不会显示不全。",
       howName4: "改好后重新点「生成交接文件」发给作者，作者导入后掌机菜单就显示你改的名字。",
       guideTip: "提示：内置游戏库的名字默认用中文名，切换界面语言会同步切换；双击改名后则固定为你填写的名字。",
+      bfOpenBtn: "BootFriend",
+      bfOpenBtnTitle: "打开 BootFriend 开机动画与 .bfb 工具箱",
+      bfModalTitle: "BootFriend 工具箱 · 开机动画与 Multiboot",
+      bfModalSub: "纯前端本地处理，不上传任何文件 · 支持 2KB .eeprom 预览/制作、.bfb 校验与 WebSerial 直推",
+      bfTabSplash: "开机动画",
+      bfTabBfb: ".bfb 与 WebSerial",
+      bfTabGuide: "安装器与安全",
+      bfPlayAnim: "▶ 播放动画",
+      bfSpaceLbl: "EEPROM 占用",
+      bfPickEeprom: "打开 .eeprom 文件",
+      bfPickImg: "上传图片转开机画面",
+      bfColorMode: "色深模式",
+      bfGridSize: "目标尺寸",
+      bfStartFrame: "起始帧 (0–255)",
+      bfEndFrame: "结束帧 (0–255)",
+      bfAnimMode: "动态效果 (V30MZ)",
+      bfSoundPreset: "原生开机音效",
+      bfKeepBase: "保留已打开 .eeprom 的 0x00–0x7F 原机信息",
+      bfDownloadEeprom: "下载 2KB .eeprom",
+      bfSafetyShort: "⚠️ 仅限 WonderSwan Color / SwanCrystal（黑白 WS 不支持自定义开机画面）。刷写前务必先用 BootFriend 备份原机 2KB 内部 EEPROM！",
+      bfBfbTitle: ".bfb 文件校验与封装",
+      bfPickBfb: "选择 .bfb 校验",
+      bfPickRaw: ".bin → 封装 .bfb",
+      bfLoadAddr: "加载地址 (Hex)",
+      bfDownloadBfb: "下载 .bfb",
+      bfSerialTitle: "WebSerial 串口直推实机",
+      bfBaud: "波特率",
+      bfSendSerial: "连接串口并推送",
+      bfGuideInfo: "<b>什么是 BootFriend？</b><br>BootFriend（<code>asiekierka/ws-bootfriend</code>，作者 asie）是针对 <b>WonderSwan Color / SwanCrystal</b> 的增强启动补丁，支持：自定义开机画面、串口 Multiboot（<code>.bfb</code>）、备份内部 Boot ROM（IPL）、EEPROM 备份/恢复/救砖，以及启动 Pocket Challenge V2 卡带。",
+      bfGuideSteps: "<b>推荐安全流程：</b><br>1. 将官方 BootFriend Installer（<code>.wsc</code>）通过本网页「上传自有 ROM」加入合卡选单，或单独使用。<br>2. 在实机上运行 Installer，<b>第一步先备份原机 2KB 内部 EEPROM</b>。<br>3. 在本工具「开机动画」标签页打开原机备份（保留 0x00–0x7F），制作自定义画面并下载新的 <code>.eeprom</code>。",
+      bfGuideWarn: "<b>⚠️ 风险提示：</b>本网页只做纯前端本地解析/生成/串口传输，不会擅自修改硬件。错误刷写内部 EEPROM 可能导致无法正常开机，需用外部 EEPROM 编程夹恢复；请务必先备份！",
+      bfFoot: "参考开源项目：asiekierka/ws-bootfriend · asie/splashbuilder",
       manualBtn: "使用说明",
       manualBtnTitle: "查看详细使用说明、IGR 组合键与存档池说明",
       manualOpenBtn: "打开完整使用说明（含 IGR 按键）",
@@ -454,6 +486,38 @@
       howName3: "Names are limited by the hardware: at most <b>31 bytes</b> (~10 Chinese chars) and about <b>200px</b> per line. Longer names are auto-trimmed by bytes/pixels, never clipped.",
       howName4: "After editing, click <b>Generate handoff file</b> again and send it to the author; the console menu will show your name.",
       guideTip: "Tip: library games default to their Chinese name and follow the UI language switch; once you double-click rename, your typed name is kept.",
+      bfOpenBtn: "BootFriend",
+      bfOpenBtnTitle: "Open BootFriend boot splash & .bfb toolbox",
+      bfModalTitle: "BootFriend Toolbox · Boot Splash & Multiboot",
+      bfModalSub: "100% local in-browser processing · 2KB .eeprom splash editor, .bfb inspector & WebSerial push",
+      bfTabSplash: "Boot Splash",
+      bfTabBfb: ".bfb & WebSerial",
+      bfTabGuide: "Installer & Safety",
+      bfPlayAnim: "▶ Play Anim",
+      bfSpaceLbl: "EEPROM Usage",
+      bfPickEeprom: "Open .eeprom",
+      bfPickImg: "Image to Splash",
+      bfColorMode: "Color Depth",
+      bfGridSize: "Target Size",
+      bfStartFrame: "Start Frame (0–255)",
+      bfEndFrame: "End Frame (0–255)",
+      bfAnimMode: "Motion (V30MZ)",
+      bfSoundPreset: "Native Boot Sound",
+      bfKeepBase: "Keep 0x00–0x7F console data from opened .eeprom",
+      bfDownloadEeprom: "Download 2KB .eeprom",
+      bfSafetyShort: "⚠️ WonderSwan Color / SwanCrystal only (mono WS is unsupported). Always back up your internal 2KB EEPROM with BootFriend before writing!",
+      bfBfbTitle: ".bfb Inspector & Wrapper",
+      bfPickBfb: "Inspect .bfb",
+      bfPickRaw: "Wrap .bin → .bfb",
+      bfLoadAddr: "Load Addr (Hex)",
+      bfDownloadBfb: "Download .bfb",
+      bfSerialTitle: "WebSerial Direct Push",
+      bfBaud: "Baud Rate",
+      bfSendSerial: "Connect & Send",
+      bfGuideInfo: "<b>What is BootFriend?</b><br>BootFriend (<code>asiekierka/ws-bootfriend</code> by asie) is a custom boot patch for <b>WonderSwan Color / SwanCrystal</b> supporting custom boot splashes, serial Multiboot (<code>.bfb</code>), IPL Boot ROM backup, EEPROM backup/restore/unbrick, and Pocket Challenge V2 cartridges.",
+      bfGuideSteps: "<b>Recommended Workflow:</b><br>1. Add the official BootFriend Installer (<code>.wsc</code>) via 'Upload Custom ROM' or run it standalone.<br>2. On real hardware, <b>back up your original 2KB internal EEPROM first</b>.<br>3. Open the backup in Boot Splash tab (keeping 0x00–0x7F), customize your splash, and download the new <code>.eeprom</code>.",
+      bfGuideWarn: "<b>⚠️ Safety Warning:</b> Everything here runs locally in your browser. Improperly flashing internal EEPROM can prevent booting and require an external clip programmer; always back up first!",
+      bfFoot: "Open-source references: asiekierka/ws-bootfriend · asie/splashbuilder",
       manualBtn: "User Guide",
       manualBtnTitle: "Open detailed guide, IGR combo keys, and save pool help",
       manualOpenBtn: "Open full user guide (incl. IGR keys)",
@@ -2254,11 +2318,206 @@
     });
   }
 
+  function bindBootFriendWeb() {
+    var BF = window.WSCBootFriend;
+    var openBtn = $("bfOpenBtn");
+    var bd = $("bfBackdrop");
+    var closeBtn = $("bfCloseBtn");
+    var doneBtn = $("bfDoneBtn");
+    if (!BF || !bd) return;
+
+    var state = { currentEeprom: null, baseEeprom: null, currentSplash: null, currentBfb: null, bfbName: "program.bfb", lastImage: null, animId: 0 };
+
+    function renderLcd(progress) {
+      var c = $("bfwCanvas");
+      var am = ($("bfwAnimMode") && $("bfwAnimMode").value) || (state.currentSplash && state.currentSplash.hasCustomCode ? "slide_y" : "none");
+      if (c && state.currentSplash) BF.renderSplashToCanvas(state.currentSplash, c, { progress: typeof progress === "number" ? progress : 1, animMode: am });
+    }
+    function updateInfo(info, extra) {
+      var meta = $("bfwMeta"), warn = $("bfwWarn"), fill = $("bfwSpaceFill"), stxt = $("bfwSpaceText"), pals = $("bfwPals");
+      if (!info || !info.ok) { if (meta) meta.textContent = (info && info.error) || "Parse failed"; return; }
+      var used = info.usedBytes || 0, maxCap = 1920;
+      if (stxt) stxt.textContent = used + " / " + maxCap + " B";
+      if (fill) {
+        fill.style.width = Math.min(100, Math.round((used / maxCap) * 100)) + "%";
+        fill.classList.toggle("warn", used > 957 && used <= maxCap);
+        fill.classList.toggle("over", used > maxCap);
+      }
+      if (meta) {
+        var snd = info.sound || { enabled: false, samples: [], channels: [] };
+        var chCnt = (snd.channels || []).filter(function (x) { return x && x.length > 0; }).length;
+        meta.textContent = "CRC32: " + info.crc32 + " | " + info.bpp + "bpp | " + info.palCount + " pal | " + info.tilesCount + " tiles | " + info.tmW + "×" + info.tmH + "\nV30MZ: " + (info.hasCustomCode ? "ON" : "STATIC") + " | Audio: " + (snd.enabled ? (chCnt + "ch / " + snd.samples.length + " wave") : "NONE");
+      }
+      if (pals) {
+        pals.innerHTML = (info.palettesHex || []).map(function (row) {
+          return '<span class="bfw-pal-row">' + row.map(function (col) { return '<span class="bfw-swatch" style="background:' + col + '" title="' + col + '"></span>'; }).join("") + '</span>';
+        }).join("");
+      }
+      var ws = [];
+      if (info.warnings && info.warnings.indexOf("out_of_bounds") >= 0) ws.push(lang === "en" ? "Splash exceeds 2KB EEPROM bounds!" : "启动画面超出 2KB EEPROM 边界！");
+      else if (info.warnings && info.warnings.indexOf("over_standard_03bd") >= 0) ws.push(lang === "en" ? "Larger than standard 0x03BD area (valid on official dumps, back up first)." : "大于原厂默认 0x03BD 区（部分官方限定版也使用大区，写入前请务必备份）。");
+      if (info.warnings && info.warnings.indexOf("splash_disabled") >= 0) ws.push(lang === "en" ? "consoleFlags bit7 is clear (disabled)." : "consoleFlags bit7 未置位：开机画面已关闭。");
+      if (extra) ws.push(extra);
+      if (warn) { warn.hidden = ws.length === 0; warn.textContent = ws.join(" "); }
+    }
+    function loadEeprom(bytes, isBase) {
+      var info = BF.parseEepromSplash(bytes);
+      state.currentEeprom = bytes;
+      if (isBase) state.baseEeprom = bytes;
+      state.currentSplash = info;
+      updateInfo(info);
+      renderLcd(1);
+      if (info.ok) {
+        if ($("bfwStartFrame")) $("bfwStartFrame").value = info.startFrame;
+        if ($("bfwEndFrame")) $("bfwEndFrame").value = info.endFrame;
+      }
+    }
+    function rebuildImg() {
+      if (!state.lastImage) return;
+      var parts = ($("bfwSize").value || "112x40").split("x");
+      var tw = Number(parts[0]) || 112, th = Number(parts[1]) || 40;
+      var bpp = Number($("bfwBpp").value) === 1 ? 1 : 2;
+      var sf = Number($("bfwStartFrame").value) || 24, ef = Number($("bfwEndFrame").value) || 160;
+      var off = document.createElement("canvas");
+      off.width = tw; off.height = th;
+      var ctx = off.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, tw, th);
+      var img = state.lastImage, sc = Math.min(tw / img.width, th / img.height);
+      var dw = Math.max(1, Math.round(img.width * sc)), dh = Math.max(1, Math.round(img.height * sc));
+      ctx.drawImage(img, Math.floor((tw - dw) / 2), Math.floor((th - dh) / 2), dw, dh);
+      var res = BF.buildEepromFromRgba(ctx.getImageData(0, 0, tw, th).data, tw, th, {
+        bpp: bpp, startFrame: sf, endFrame: ef,
+        animMode: ($("bfwAnimMode") && $("bfwAnimMode").value) || "slide_y",
+        soundPreset: ($("bfwSoundPreset") && $("bfwSoundPreset").value) || "chime",
+        baseEeprom: $("bfwKeepBase").checked ? state.baseEeprom : null
+      });
+      state.currentEeprom = res.eeprom;
+      state.currentSplash = BF.parseEepromSplash(res.eeprom);
+      updateInfo(state.currentSplash, res.overflow ? (lang === "en" ? "Exceeds 2KB EEPROM! Try 1bpp or smaller size." : "超出 2KB EEPROM 上限！请改用 1bpp 或缩小尺寸。") : "");
+      renderLcd(1);
+    }
+    function showBfb(bytes, name) {
+      state.currentBfb = bytes;
+      if (name) state.bfbName = name;
+      var info = BF.parseBfb(bytes);
+      var meta = $("bfwBfbMeta"), warn = $("bfwBfbWarn"), dl = $("bfwDownloadBfb");
+      if (dl) dl.disabled = !info.isBfb;
+      if (meta) meta.textContent = info.ok ? ("File: " + state.bfbName + "\nValid .bfb: " + (info.isBfb ? "YES" : "NO") + " | Magic: " + info.magicHex + "\nLoad: " + info.loadAddrHex + " → " + info.endAddrHex + " | Payload: " + info.payloadBytes + " B | CRC32: " + info.crc32) : info.error;
+      var ws = [];
+      if (info.warnings && info.warnings.indexOf("missing_magic") >= 0) ws.push(lang === "en" ? "Missing 'bF' magic." : "缺少 'bF' 文件头。");
+      if (info.warnings && info.warnings.indexOf("outside_ram_range") >= 0) ws.push(lang === "en" ? "Outside 0x6800..0xFDFF RAM range." : "超出 0x6800..0xFDFF 安全区间。");
+      if (warn) { warn.hidden = ws.length === 0; warn.textContent = ws.join(" "); }
+    }
+
+    function openBf() {
+      bd.hidden = false;
+      if (!state.currentEeprom) {
+        var d = BF.createDemoSplash("wsc");
+        if (d) loadEeprom(d.eeprom, false);
+      }
+      var sup = $("bfwSerialSupport");
+      if (sup) sup.textContent = BF.hasWebSerial()
+        ? (lang === "en" ? "WebSerial is available in this browser." : "当前浏览器已支持 WebSerial，可直连 USB-to-EXT 串口线。")
+        : (lang === "en" ? "WebSerial not available (use desktop Chrome/Edge)." : "当前浏览器不支持 WebSerial，请使用桌面版 Chrome / Edge。");
+    }
+    function closeBf() { bd.hidden = true; if (state.animId) cancelAnimationFrame(state.animId); }
+
+    if (openBtn) openBtn.addEventListener("click", openBf);
+    if (closeBtn) closeBtn.addEventListener("click", closeBf);
+    if (doneBtn) doneBtn.addEventListener("click", closeBf);
+    bd.addEventListener("click", function (e) { if (e.target === bd) closeBf(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !bd.hidden) closeBf(); });
+
+    var tabs = $("bfWebTabs");
+    if (tabs) tabs.addEventListener("click", function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest("[data-bfw-tab]") : null;
+      if (!btn) return;
+      var t = btn.getAttribute("data-bfw-tab");
+      tabs.querySelectorAll(".manual-tab").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      ["splash", "bfb", "guide"].forEach(function (k) {
+        var p = $("bfwPanel-" + k); if (p) p.hidden = k !== t;
+      });
+    });
+
+    if ($("bfwDemoWsc")) $("bfwDemoWsc").addEventListener("click", function () { state.lastImage = null; var d = BF.createDemoSplash("wsc"); if (d) loadEeprom(d.eeprom, false); });
+    if ($("bfwDemoHua")) $("bfwDemoHua").addEventListener("click", function () { state.lastImage = null; var d = BF.createDemoSplash("hualazimo7"); if (d) loadEeprom(d.eeprom, false); });
+    if ($("bfwPlayBtn")) $("bfwPlayBtn").addEventListener("click", function () {
+      if (state.animId) cancelAnimationFrame(state.animId);
+      if (state.currentSplash && BF.playSplashSound) BF.playSplashSound(state.currentSplash);
+      var t0 = performance.now();
+      function step(now) {
+        var p = Math.min(1, (now - t0) / 1800);
+        renderLcd(p);
+        if (p < 1) state.animId = requestAnimationFrame(step);
+      }
+      state.animId = requestAnimationFrame(step);
+    });
+    if ($("bfwEepromInput")) $("bfwEepromInput").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      f.arrayBuffer().then(function (ab) { state.lastImage = null; loadEeprom(new Uint8Array(ab), true); });
+      e.target.value = "";
+    });
+    if ($("bfwImgInput")) $("bfwImgInput").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () { state.lastImage = img; rebuildImg(); };
+        img.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+      e.target.value = "";
+    });
+    ["bfwBpp", "bfwSize", "bfwStartFrame", "bfwEndFrame", "bfwAnimMode", "bfwSoundPreset", "bfwKeepBase"].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.addEventListener("change", function () {
+        if (state.lastImage) rebuildImg();
+        else if (state.currentEeprom) {
+          var copy = new Uint8Array(state.currentEeprom);
+          copy[0x80 + 7] = Math.max(0, Math.min(255, Number($("bfwStartFrame").value) || 0));
+          copy[0x80 + 8] = Math.max(0, Math.min(255, Number($("bfwEndFrame").value) || 0));
+          loadEeprom(copy, false);
+        }
+      });
+    });
+    if ($("bfwDownloadEeprom")) $("bfwDownloadEeprom").addEventListener("click", function () {
+      if (state.currentEeprom) BF.downloadBytes(state.currentEeprom, "custom_splash.eeprom");
+    });
+    if ($("bfwBfbInput")) $("bfwBfbInput").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      f.arrayBuffer().then(function (ab) { showBfb(new Uint8Array(ab), f.name); });
+      e.target.value = "";
+    });
+    if ($("bfwRawInput")) $("bfwRawInput").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      f.arrayBuffer().then(function (ab) {
+        var addr = parseInt(($("bfwLoadAddr").value || "0x6800").trim(), 16) || 0x6800;
+        showBfb(BF.wrapRawToBfb(new Uint8Array(ab), addr), f.name.replace(/\.[^.]+$/, "") + ".bfb");
+      });
+      e.target.value = "";
+    });
+    if ($("bfwDownloadBfb")) $("bfwDownloadBfb").addEventListener("click", function () {
+      if (state.currentBfb) BF.downloadBytes(state.currentBfb, state.bfbName || "program.bfb");
+    });
+    if ($("bfwSendSerial")) $("bfwSendSerial").addEventListener("click", function () {
+      var log = $("bfwSerialLog");
+      if (!state.currentBfb) { if (log) log.textContent = lang === "en" ? "Select a valid .bfb first." : "请先选择有效的 .bfb 文件。"; return; }
+      var baud = Number(($("bfwBaud") && $("bfwBaud").value) || 38400);
+      if (log) log.textContent = "Opening WebSerial @ " + baud + "...\n";
+      BF.sendBfbWebSerial(state.currentBfb, baud, function (m) {
+        if (log) log.textContent += m + "\n";
+      }).then(function (r) {
+        if (log) log.textContent += r.ok ? ("OK! Sent " + r.bytesSent + " bytes (CRC32: " + r.crc32 + ")") : ("Error: " + r.error);
+      });
+    });
+  }
+
   function init() {
     applyLanguage();
     bindLanguageSwitch();
     bindContactBtn();
     bindManual();
+    bindBootFriendWeb();
     Promise.all([
       fetch("data/game_db.json", { cache: "no-cache" }),
       fetch("data/pinyin.json", { cache: "no-cache" }),

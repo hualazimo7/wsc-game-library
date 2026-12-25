@@ -162,6 +162,7 @@
     if (!isEn(lang)) return eff;
     if (eff === "无存档") return "No save";
     if (eff.indexOf("未知") === 0) return eff.replace(/^未知\s*/, "Unknown ");
+    eff = eff.replace(/（头=(\d+KB)）/g, " ($1 hdr)");
     return eff;
   }
 
